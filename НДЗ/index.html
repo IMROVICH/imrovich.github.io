@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>НДЗ — ответ по номеру</title>
 <script src="https://js.puter.com/v2/"></script>
+<script>
+  // Убираем баннер Puter из консоли
+  if (window.puter) puter.quiet = true;
+</script>
 <style>
   :root{
     --bg:#050505; --card:rgba(18,18,18,.75); --card2:#1a1a1a;
@@ -221,16 +225,14 @@ async function ensureAuth(){
   if (!window.puter?.auth) throw new Error("Puter.js не загружен");
   try {
     const signed = await puter.auth.isSignedIn();
-    if (!signed){
-      await puter.auth.signIn();
-    }
+    if (!signed) await puter.auth.signIn();
   } catch(e){
-    console.warn("Auth error:", e);
-    throw new Error("Не удалось войти в Puter. Разреши всплывающее окно и попробуй снова.");
+    console.warn("Auth:", e);
+    // не роняем — возможно, сессия уже есть
   }
 }
 
-/* ======================= ЗАГРУЗКА ЧЕРЕЗ PUTER.NET.FETCH ======================= */
+/* ======================= ЗАГРУЗКА ЧЕРЕЗ PUTER ======================= */
 async function puterFetch(url, timeout=12000){
   if (!window.puter?.net?.fetch) throw new Error("puter.net.fetch недоступен");
   const res = await withTimeout(puter.net.fetch(url), timeout, "puter fetch timeout");
@@ -238,6 +240,26 @@ async function puterFetch(url, timeout=12000){
   const text = await res.text();
   if (!text || text.length < 60) throw new Error("пустой ответ");
   return text;
+}
+
+/* Загрузка картинки через puter.net.fetch → base64 data URL */
+async function getImageDataUrl(url){
+  try {
+    const res = await withTimeout(puter.net.fetch(url), 10000, "img timeout");
+    if (!res || !res.ok) return null;
+    const ct = (res.headers?.get?.("content-type") || "").toLowerCase();
+    if (ct && !ct.startsWith("image/")) return null;
+    const blob = await res.blob();
+    if (!blob || blob.size < 500) return null; // слишком маленькая — скорее всего заглушка
+    return await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = reject;
+      fr.readAsDataURL(blob);
+    });
+  } catch(e){
+    return null;
+  }
 }
 
 /* ======================= ИЗВЛЕЧЕНИЕ ======================= */
@@ -249,6 +271,13 @@ function cleanText(s){
     .split("\n").map(x => x.trim()).filter(Boolean).join("\n");
 }
 
+function isBadImage(url){
+  if (!url || !/^https?:\/\//i.test(url)) return true;
+  if (/logo|icon|avatar|sprite|banner|ad\.|ads\/|placeholder|pixel|1x1|spacer|loading|no-image|noimage/i.test(url)) return true;
+  if (/\.(gif)(\?|$)/i.test(url)) return true;
+  return false;
+}
+
 function extractFromMarkdown(md){
   let content = md;
   const idx = content.indexOf("Markdown Content:");
@@ -256,7 +285,7 @@ function extractFromMarkdown(md){
 
   const images = [];
   content.replace(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g, (m, u) => {
-    if (!/logo|icon|avatar|sprite|banner/i.test(u)) images.push(u);
+    if (!isBadImage(u)) images.push(u);
     return m;
   });
 
@@ -274,7 +303,7 @@ function extractFromMarkdown(md){
     .replace(/\*\*|__/g, "")
   );
 
-  return { text, images: [...new Set(images)].slice(0,6), links: [...new Set(links)] };
+  return { text, images: [...new Set(images)].slice(0,4), links: [...new Set(links)] };
 }
 
 function extractFromHtml(html, baseUrl){
@@ -294,12 +323,12 @@ function extractFromHtml(html, baseUrl){
     el.querySelectorAll("img").forEach(img => {
       let src = img.src || img.getAttribute("data-src") || img.getAttribute("data-original") || img.getAttribute("data-lazy");
       if (!src) return;
-      if (/logo|icon|avatar|sprite|banner|ad\.|ads\//i.test(src)) return;
       try { src = new URL(src, baseUrl).href; } catch {}
+      if (isBadImage(src)) return;
       imgs.push(src);
     });
     if (t.length > 40){ text = t; images = imgs; break; }
-    if (imgs.length && imgs.length <= 8){ text = t; images = imgs; break; }
+    if (imgs.length && imgs.length <= 6){ text = t; images = imgs; break; }
   }
 
   if (!text){
@@ -307,7 +336,7 @@ function extractFromHtml(html, baseUrl){
     if (all.length > 60) text = all.slice(0, 8000);
   }
 
-  return { text, images: [...new Set(images)].slice(0,6), links: [] };
+  return { text, images: [...new Set(images)].slice(0,4), links: [] };
 }
 
 function extractPage(raw, baseUrl){
@@ -316,7 +345,7 @@ function extractPage(raw, baseUrl){
   return isMd ? extractFromMarkdown(raw) : extractFromHtml(raw, baseUrl);
 }
 
-/* ======================= ВАРИАНТЫ НОМЕРА И ИСТОЧНИКИ ======================= */
+/* ======================= ВАРИАНТЫ И ИСТОЧНИКИ ======================= */
 function numberVariants(raw){
   const v = new Set([raw]);
   if (raw.includes(".")){
@@ -370,18 +399,15 @@ function buildCandidates(subject, grade, book, rawNum){
   const variants = numberVariants(rawNum);
   const cfg = PATHS[subject]?.[grade]?.[book];
 
-  // 1) Reshak — прямой номер
   if (cfg?.reshak){
     for (const predmet of cfg.reshak){
       add(`https://reshak.ru/otvet/reshebniki.php?otvet=${encodeURIComponent(rawNum)}&predmet=${predmet}`, `Reshak (${rawNum})`);
     }
   }
 
-  // 2) Поиск через DuckDuckGo HTML (Bing через Jina отдаёт 451)
   const query = `${book} ${grade} класс ${subject} номер ${rawNum} гдз`;
   add("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query), "Поиск DuckDuckGo", "search");
 
-  // 3) Reshak — альтернативные варианты номера
   if (cfg?.reshak){
     for (const v of variants){
       if (v === rawNum) continue;
@@ -391,7 +417,6 @@ function buildCandidates(subject, grade, book, rawNum){
     }
   }
 
-  // 4) gdz-raketa и urok.net
   for (const v of variants){
     if (cfg?.raketa){
       add(`https://gdz-raketa.ru/${cfg.raketa}/nomer-${encodeURIComponent(v)}/`, `gdz-raketa (${v})`);
@@ -409,7 +434,7 @@ function isGdzLink(u){
     && !/\.(jpg|jpeg|png|gif|svg|webp|css|js)(\?|$)/i.test(u);
 }
 
-/* ======================= ИИ (ТОЛЬКО gpt-4o-mini / gpt-4o) ======================= */
+/* ======================= ИИ ======================= */
 async function callAIText(prompt){
   const raw = await puter.ai.chat(prompt, { model: "gpt-4o-mini" });
   const txt = aiText(raw).trim();
@@ -417,9 +442,9 @@ async function callAIText(prompt){
   return txt;
 }
 
-async function callAIVision(prompt, imageUrl){
-  // Документация Puter: puter.ai.chat(prompt, imageURL, { model })
-  const raw = await puter.ai.chat(prompt, imageUrl, { model: "gpt-4o" });
+async function callAIVisionDataUrl(prompt, dataUrl){
+  // dataUrl — base64, Puter не ходит в сеть за картинкой
+  const raw = await puter.ai.chat(prompt, dataUrl, { model: "gpt-4o" });
   const txt = aiText(raw).trim();
   if (txt.length < 3) throw new Error("Vision AI вернул пустой ответ");
   return txt;
@@ -467,23 +492,31 @@ async function extractAnswerWithAI({ subject, grade, book, num, materialText, im
 Материал:
 ${(materialText || "").slice(0, 5000)}`;
 
-  // Если есть картинки — сначала vision
-  if (images && images.length){
-    try {
-      const raw = await callAIVision(prompt, images[0]);
-      const parsed = parseAIResult(raw, materialText);
-      if (parsed && parsed.answer) return parsed;
-    } catch(e){ console.warn("vision fail:", e); }
-  }
-
-  // Затем текст
+  // 1) Сначала текстовый ИИ — быстрый и надёжный
   try {
     const raw = await callAIText(prompt);
     const parsed = parseAIResult(raw, materialText);
     if (parsed && !/НЕ НАЙДЕНО/i.test(parsed.raw)) return parsed;
-  } catch(e){ console.warn("text AI fail:", e); }
+  } catch(e){
+    console.warn("text AI:", e);
+  }
 
-  // Последний шанс — регекс по тексту
+  // 2) Если текст не помог, но есть картинки — vision через base64
+  if (images && images.length){
+    for (const imgUrl of images.slice(0,2)){
+      const dataUrl = await getImageDataUrl(imgUrl);
+      if (!dataUrl) continue;
+      try {
+        const raw = await callAIVisionDataUrl(prompt, dataUrl);
+        const parsed = parseAIResult(raw, materialText);
+        if (parsed && !/НЕ НАЙДЕНО/i.test(parsed.raw)) return parsed;
+      } catch(e){
+        // тихо пропускаем — просто не получилось прочитать картинку
+      }
+    }
+  }
+
+  // 3) Последний шанс — регекс по тексту
   const f = (materialText || "").match(/(?:ОТВЕТ|Ответ)\s*[:\-—]\s*([^\n]{1,120})/i);
   if (f){
     return { raw: materialText, body: materialText.slice(0, 1000), answer: f[1].trim() };
@@ -583,19 +616,16 @@ async function solve(){
         tried.add(c.url);
         renderLoading(`Ищу решение: ${c.label}…`);
         try {
-          // Все запросы — через puter.net.fetch (обходит CORS)
           let rawText;
           try {
             rawText = await puterFetch(c.url);
           } catch {
-            // Если прямой puter fetch не сработал — пробуем через Jina (тоже через puter fetch)
             rawText = await puterFetch(jinaUrl(c.url));
           }
 
           const page = extractPage(rawText, c.url);
           debugLog.push(`${c.label}: text=${page.text.length}, img=${page.images.length}`);
 
-          // Поисковая выдача → достаём ссылки на ГДЗ
           if (c.type === "search" && page.links?.length){
             const gdzLinks = page.links.filter(isGdzLink).slice(0, 4);
             gdzLinks.forEach((u, idx) => {
