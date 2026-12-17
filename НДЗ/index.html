@@ -111,6 +111,10 @@
   .empty{text-align:center;color:var(--muted);padding:48px 0;font-size:14px}
   .empty svg{display:block;margin:0 auto 14px;opacity:.4}
 
+  .source-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--dim)}
+  .source-foot a{color:var(--muted);text-decoration:underline}
+
   select{appearance:none;-webkit-appearance:none;
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2.5'><polyline points='6 9 12 15 18 9'/></svg>");
     background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
@@ -127,7 +131,7 @@
     <div class="logo">НДЗ</div>
     <div>
       <h1>НДЗ — ответ по номеру</h1>
-      <p>Введи номер — ИИ решит и покажет ответ</p>
+      <p>Найду задание в ГДЗ и выведу ответ</p>
     </div>
   </header>
 
@@ -165,14 +169,14 @@
       </div>
       <div><label>Номер задания</label>
         <div class="num-row">
-          <input id="taskNum" placeholder="755 или 2.115" inputmode="decimal">
+          <input id="taskNum" placeholder="755 или 5.300" value="5.300">
           <button class="go" id="searchBtn" onclick="solve()">Решить</button>
         </div>
       </div>
     </div>
 
     <details class="extra">
-      <summary>▸ Я знаю текст задачи — вставить (необязательно, но точнее)</summary>
+      <summary>▸ Я знаю текст задачи — вставить (точнее всего)</summary>
       <textarea id="taskText" placeholder="Например: Реши уравнение 3x + 5 = 20"></textarea>
     </details>
   </div>
@@ -182,134 +186,571 @@
       <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/>
       </svg>
-      Введи номер задания — покажу ответ и как его получили
+      Введи номер — найду решение и покажу ответ
     </div>
   </div>
 </div>
 
 <script>
-/* ---------- Промпт для ИИ ---------- */
-function buildPrompt({subject, grade, book, num, text}){
-  const lines = [];
-  lines.push("Ты — помощник по школьным домашним заданиям. Отвечай кратко и по делу на русском языке.");
+/* ======================= УТИЛИТЫ ======================= */
 
-  if (text && text.trim()){
-    lines.push("");
-    lines.push("Задача:");
-    lines.push(text.trim());
-  } else {
-    lines.push("");
-    lines.push(`Найди и реши задание №${num} из учебника «${subject}», ${grade} класс, автор ${book}.`);
-    lines.push("Если точно знаешь это задание — приведи условие и решение. Если не знаешь точно — скажи об этом.");
-  }
+const $ = id => document.getElementById(id);
 
-  lines.push("");
-  lines.push("Формат ответа (строго):");
-  lines.push("1. Условие (1-2 строки).");
-  lines.push("2. Решение: 2-5 коротких шагов, каждый с новой строки.");
-  lines.push("3. Последняя строка: «ОТВЕТ: ...» — только сам ответ, без пояснений.");
-
-  return lines.join("\n");
+function withTimeout(promise, ms, label="timeout"){
+  return Promise.race([
+    promise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error(label)), ms))
+  ]);
 }
 
-/* ---------- Парсим ответ ИИ ---------- */
-function parseAI(raw){
-  const text = (raw || "").trim();
+function jinaUrl(url){
+  // Для URL с query-параметрами кодируем целиком, иначе Jina может съесть их как свои
+  return "https://r.jina.ai/" + encodeURIComponent(url);
+}
 
-  // Ищем "ОТВЕТ:" в любой форме
-  const ansMatch = text.match(/(?:ОТВЕТ|Ответ)\s*[:\-—]\s*(.+)$/m);
-  const answer = ansMatch ? ansMatch[1].trim() : null;
+function aiText(raw){
+  if (typeof raw === "string") return raw;
+  if (raw?.message?.content){
+    const c = raw.message.content;
+    if (typeof c === "string") return c;
+    if (Array.isArray(c)) return c.map(x => x.text || "").join("\n");
+  }
+  if (raw?.text) return raw.text;
+  try { return String(raw ?? ""); } catch { return ""; }
+}
 
-  // Всё, что до "ОТВЕТ:"
-  let body = text;
-  if (ansMatch){
-    const idx = text.lastIndexOf(ansMatch[0]);
-    body = text.slice(0, idx).trim();
+async function ensureAuth(){
+  try {
+    if (window.puter?.auth?.isSignedIn){
+      const signed = await puter.auth.isSignedIn();
+      if (!signed && puter.auth.signIn){
+        await puter.auth.signIn();
+      }
+    }
+  } catch(e){ console.warn("Puter auth:", e); }
+}
+
+/* ======================= ЗАГРУЗКА ТЕКСТА ======================= */
+
+async function fetchTextPuter(url, timeout=9000){
+  if (!window.puter?.net?.fetch) throw new Error("puter.net.fetch нет");
+  const res = await withTimeout(puter.net.fetch(url), timeout, "puter timeout");
+  if (!res || !res.ok) throw new Error("Puter HTTP " + (res?.status ?? "?"));
+  const text = await res.text();
+  if (!text || text.length < 80) throw new Error("пустой ответ");
+  return text;
+}
+
+async function fetchTextDirect(url, timeout=9000){
+  const res = await withTimeout(fetch(url), timeout, "fetch timeout");
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const text = await res.text();
+  if (!text || text.length < 80) throw new Error("пустой ответ");
+  return text;
+}
+
+async function raceFetch(url){
+  // Если URL уже Jina — не заворачиваем второй раз
+  if (url.startsWith("https://r.jina.ai/")){
+    return await Promise.any([
+      fetchTextPuter(url).then(t => ({ text:t, method:"puter-jina" })),
+      fetchTextDirect(url).then(t => ({ text:t, method:"direct-jina" }))
+    ]);
   }
 
-  // Убираем заголовок "Условие:" / "Решение:" и оставляем как есть
+  return await Promise.any([
+    fetchTextPuter(url).then(t => ({ text:t, method:"puter-direct" })),
+    fetchTextPuter(jinaUrl(url)).then(t => ({ text:t, method:"puter-jina" })),
+    fetchTextDirect(jinaUrl(url)).then(t => ({ text:t, method:"direct-jina" }))
+  ]);
+}
+
+/* ======================= ИЗВЛЕЧЕНИЕ СТРАНИЦЫ ======================= */
+
+function cleanText(s){
+  return (s || "")
+    .replace(/\u00a0/g," ")
+    .replace(/[ \t]+/g," ")
+    .replace(/\n{3,}/g,"\n\n")
+    .split("\n").map(x => x.trim()).filter(Boolean).join("\n");
+}
+
+function isRelevant(text, num){
+  if (!text || text.length < 60) return false;
+  if (/(404|не найдена|страница не существует)/i.test(text.slice(0,300))) return false;
+  const variants = numberVariants(num).map(v => v.toLowerCase());
+  const hasNum = variants.some(v => text.toLowerCase().includes(v));
+  const hasKeywords = /(ответ|решение|гдз|номер|задание)/i.test(text);
+  return hasNum || hasKeywords;
+}
+
+function extractFromMarkdown(md){
+  let content = md;
+  const idx = content.indexOf("Markdown Content:");
+  if (idx !== -1) content = content.slice(idx + "Markdown Content:".length);
+
+  const images = [];
+  content.replace(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g, (m, u) => {
+    if (!/logo|icon|avatar|sprite|banner/i.test(u)) images.push(u);
+    return m;
+  });
+
+  const links = [];
+  content.replace(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g, (m, u) => {
+    links.push(u);
+    return m;
+  });
+  content.replace(/https?:\/\/[^\s)\]]+/g, u => { links.push(u); return u; });
+
+  const text = cleanText(content
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^#+\s*/gm, "")
+    .replace(/\*\*|__/g, "")
+  );
+
+  return { text, images: [...new Set(images)].slice(0,6), links: [...new Set(links)] };
+}
+
+function extractFromHtml(html, baseUrl){
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script,style,noscript,iframe,nav,header,footer,aside,form,.ad,.ads,.advert,.banner,.menu,.sidebar,.breadcrumbs,.comments,.related,.similar,.share,.social,.popup,.modal,.cookie").forEach(e => e.remove());
+
+  const selectors = [".reshebnik","#reshebnik",".solution",".answer",".otvet",".task-answer",".gdz","article","main",".content","#content"];
+
+  let text = "";
+  let images = [];
+
+  for (const sel of selectors){
+    const el = doc.querySelector(sel);
+    if (!el) continue;
+    const t = cleanText(el.textContent);
+    const imgs = [];
+    el.querySelectorAll("img").forEach(img => {
+      let src = img.src || img.getAttribute("data-src") || img.getAttribute("data-original") || img.getAttribute("data-lazy");
+      if (!src) return;
+      if (/logo|icon|avatar|sprite|banner|ad\.|ads\//i.test(src)) return;
+      try { src = new URL(src, baseUrl).href; } catch {}
+      imgs.push(src);
+    });
+    if (t.length > 40){ text = t; images = imgs; break; }
+    if (imgs.length && imgs.length <= 8){ text = t; images = imgs; break; }
+  }
+
+  if (!text){
+    const all = cleanText(doc.body?.textContent || "");
+    if (all.length > 60) text = all.slice(0, 8000);
+  }
+
+  return { text, images: [...new Set(images)].slice(0,6), links: [] };
+}
+
+function extractPage(raw, baseUrl){
+  const isMd = /Markdown Content:|Title:\s|URL Source:/.test(raw.slice(0, 800)) ||
+               /!\[[^\]]*\]\(https?:\/\//.test(raw);
+  return isMd ? extractFromMarkdown(raw) : extractFromHtml(raw, baseUrl);
+}
+
+/* ======================= ВАРИАНТЫ НОМЕРА И ИСТОЧНИКИ ======================= */
+
+function numberVariants(raw){
+  const v = new Set([raw]);
+  if (raw.includes(".")){
+    v.add(raw.replace(/\./g, "-"));
+    v.add(raw.replace(/\./g, ""));
+    v.add(raw.split(".").pop());
+  }
+  if (raw.includes("-")){
+    v.add(raw.replace(/-/g, "."));
+    v.add(raw.replace(/-/g, ""));
+    v.add(raw.split("-").pop());
+  }
+  return [...v].filter(Boolean);
+}
+
+const PATHS = {
+  "математика": {
+    5: {
+      "Виленкин": {
+        reshak: ["vilenkin5_prosv","vilenkin5"],
+        raketa: "matematika/5-klass/uchebnik-vilenkin",
+        urok: "matematika/5-klass/vilenkin"
+      },
+      "Мерзляк": {
+        reshak: ["merzlyak5"],
+        raketa: "matematika/5-klass/uchebnik-merzlyak",
+        urok: "matematika/5-klass/merzlyak"
+      }
+    }
+  },
+  "русский язык": {
+    5: {
+      "Ладыженская": {
+        reshak: ["ladyzhenskaya5"],
+        raketa: "russkiy-yazyk/5-klass/uchebnik-ladyzhenskaya",
+        urok: "russkij-yazyk/5-klass/ladyzhenskaya"
+      }
+    }
+  }
+};
+
+function buildCandidates(subject, grade, book, rawNum){
+  const out = [];
+  const seen = new Set();
+  const add = (url, label, type="page") => {
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    out.push({ url, label, type });
+  };
+
+  const variants = numberVariants(rawNum);
+  const cfg = PATHS[subject]?.[grade]?.[book];
+
+  // 1) Reshak — основной вариант
+  if (cfg?.reshak){
+    for (const predmet of cfg.reshak){
+      add(`https://reshak.ru/otvet/reshebniki.php?otvet=${encodeURIComponent(rawNum)}&predmet=${predmet}`, `Reshak (${rawNum})`);
+    }
+  }
+
+  // 2) Поиск через Bing + Jina
+  const query = `${book} ${grade} класс ${subject} номер ${rawNum} гдз решебник`;
+  const bing = "https://www.bing.com/search?q=" + encodeURIComponent(query);
+  add(jinaUrl(bing), "Поиск Bing", "search");
+
+  // 3) Reshak — альтернативные варианты номера
+  if (cfg?.reshak){
+    for (const v of variants){
+      if (v === rawNum) continue;
+      for (const predmet of cfg.reshak){
+        add(`https://reshak.ru/otvet/reshebniki.php?otvet=${encodeURIComponent(v)}&predmet=${predmet}`, `Reshak (${v})`);
+      }
+    }
+  }
+
+  // 4) gdz-raketa и urok.net
+  for (const v of variants){
+    if (cfg?.raketa){
+      add(`https://gdz-raketa.ru/${cfg.raketa}/nomer-${encodeURIComponent(v)}/`, `gdz-raketa (${v})`);
+    }
+    if (cfg?.urok){
+      add(`https://urok.net/${cfg.urok}/nomer-${encodeURIComponent(v)}/`, `urok.net (${v})`);
+    }
+  }
+
+  return out;
+}
+
+function isGdzLink(u){
+  return /reshak\.ru|gdz-raketa\.ru|urok\.net|gdz\.ru|gdz-online\.com|gdz\.help|otvet\.mail\.ru/i.test(u)
+    && !/\.(jpg|jpeg|png|gif|svg|webp|css|js)(\?|$)/i.test(u);
+}
+
+/* ======================= ИИ ======================= */
+
+async function callAIText(prompt, models = ["gpt-4o-mini","gpt-4o","gemini-2.0-flash","deepseek-chat"]){
+  let lastErr;
+  for (const model of models){
+    try {
+      const raw = await puter.ai.chat(prompt, { model });
+      const txt = aiText(raw).trim();
+      if (txt.length > 3) return txt;
+    } catch(e){ lastErr = e; console.warn("AI text fail", model, e); }
+  }
+  throw lastErr || new Error("AI недоступен");
+}
+
+async function callAIVision(prompt, imageUrls, models = ["gpt-4o-mini","gpt-4o","gemini-2.0-flash"]){
+  if (!imageUrls || !imageUrls.length) throw new Error("нет картинок");
+  let lastErr;
+  for (const model of models){
+    // Попытка 1: OpenAI-формат messages
+    try {
+      const content = [{ type:"text", text:prompt }];
+      imageUrls.slice(0,2).forEach(u => content.push({ type:"image_url", image_url:{ url:u } }));
+      const raw = await puter.ai.chat([{ role:"user", content }], { model });
+      const txt = aiText(raw).trim();
+      if (txt.length > 3) return txt;
+    } catch(e){ lastErr = e; }
+
+    // Попытка 2: puter.ai.chat(prompt, imageUrl, options)
+    try {
+      const raw = await puter.ai.chat(prompt, imageUrls[0], { model });
+      const txt = aiText(raw).trim();
+      if (txt.length > 3) return txt;
+    } catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error("Vision AI недоступен");
+}
+
+function parseAIResult(raw, fallbackText = ""){
+  const text = (raw || "").trim();
+  if (!text) return null;
+  if (/НЕ НАЙДЕНО/i.test(text) && !/(ОТВЕТ|Ответ)\s*[:\-—]/i.test(text)) return null;
+
+  let answer = null;
+  const m = text.match(/(?:ОТВЕТ|Ответ)\s*[:\-—]\s*(.+)$/im);
+  if (m) answer = m[1].trim().replace(/^[«"']|[»"']$/g, "");
+
+  if (!answer){
+    const f = fallbackText.match(/(?:ОТВЕТ|Ответ)\s*[:\-—]\s*([^\n]{1,120})/i);
+    if (f) answer = f[1].trim().replace(/[.,;]+$/, "");
+  }
+
+  let body = text;
+  if (m && m.index != null) body = text.slice(0, m.index).trim();
+
   body = body
-    .replace(/^\d+\.\s*(Условие|Решение)\s*:?\s*/gm, "")
-    .replace(/^\s+|\s+$/g, "")
+    .replace(/^(?:Условие|Решение)\s*:\s*/gm, "")
     .trim();
 
-  return { body, answer };
+  if (!answer && body){
+    const lines = body.split("\n").map(x => x.trim()).filter(Boolean);
+    if (lines.length) answer = lines[lines.length - 1].slice(0, 120);
+  }
+
+  return { raw: text, body, answer };
 }
 
-/* ---------- Главная функция ---------- */
-async function solve(){
-  const subject = document.getElementById("subject").value;
-  const grade   = document.getElementById("grade").value;
-  const book    = document.getElementById("book").value;
-  const numRaw  = document.getElementById("taskNum").value.trim();
-  const text    = document.getElementById("taskText").value.trim();
-  const btn     = document.getElementById("searchBtn");
-  const box     = document.getElementById("results");
+async function extractAnswerWithAI({ subject, grade, book, num, materialText, images, sourceUrl }){
+  const prompt = `Ты — эксперт по школьным ГДЗ.
+Нужно решить задание №${num} по предмету "${subject}", ${grade} класс, учебник "${book}".
+Ниже материал, найденный на ГДЗ-сайте или в поиске. Найди в нём именно это задание.
+Если приложена картинка с решением — прочитай её.
 
-  if (!numRaw && !text){
-    box.innerHTML = '<div class="empty">Введи номер задания или вставь текст задачи.</div>';
+Верни строго в таком формате:
+Условие: <кратко условие, если есть>
+Решение: <кратко шаги, 1-4 строки>
+ОТВЕТ: <только итоговый ответ>
+
+Если в материале нет этого задания или ответа — напиши ровно: НЕ НАЙДЕНО
+
+Материал:
+${(materialText || "").slice(0, 5000)}`;
+
+  const hasImages = images && images.length > 0;
+  const hasAnswerWord = /(ОТВЕТ|Ответ)\s*[:\-—]/i.test(materialText || "");
+
+  // Если есть картинки и текста мало/нет явного ответа — сначала пробуем vision
+  if (hasImages && (!hasAnswerWord || (materialText || "").length < 500)){
+    try {
+      const raw = await callAIVision(prompt, images.slice(0,2));
+      const parsed = parseAIResult(raw, materialText);
+      if (parsed && parsed.answer) return parsed;
+    } catch(e){ console.warn("vision fail:", e); }
+  }
+
+  // Затем текстовый ИИ
+  try {
+    const raw = await callAIText(prompt);
+    const parsed = parseAIResult(raw, materialText);
+    if (parsed && !/НЕ НАЙДЕНО/i.test(parsed.raw)) return parsed;
+  } catch(e){ console.warn("text AI fail:", e); }
+
+  // Если картинки есть, но vision ещё не пробовали
+  if (hasImages){
+    try {
+      const raw = await callAIVision(prompt, images.slice(0,2));
+      const parsed = parseAIResult(raw, materialText);
+      if (parsed && parsed.answer) return parsed;
+    } catch(e){}
+  }
+
+  // Последний шанс — регекс по тексту
+  const f = (materialText || "").match(/(?:ОТВЕТ|Ответ)\s*[:\-—]\s*([^\n]{1,120})/i);
+  if (f){
+    return { raw: materialText, body: materialText.slice(0, 1000), answer: f[1].trim() };
+  }
+
+  return null;
+}
+
+async function solveFromTaskText({ subject, grade, book, num, taskText }){
+  const prompt = `Реши школьное задание по предмету "${subject}", ${grade} класс, учебник "${book}"${num ? `, номер ${num}` : ""}.
+
+Задание:
+${taskText}
+
+Верни строго:
+Условие: <кратко>
+Решение: <1-4 шага, коротко>
+ОТВЕТ: <только ответ>`;
+
+  const raw = await callAIText(prompt);
+  return parseAIResult(raw);
+}
+
+/* ======================= РЕНДЕР ======================= */
+
+function renderLoading(msg){
+  $("results").innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <span>${msg}</span>
+    </div>`;
+}
+
+function renderResult(res, meta = {}){
+  const { subject, grade, book, num } = meta;
+  const answerBlock = res.answer
+    ? `<div class="answer-box">
+         <div class="answer-label">Ответ</div>
+         <div class="answer-value">${escapeHtml(res.answer)}</div>
+       </div>`
+    : "";
+
+  const bodyHtml = res.body
+    ? `<div class="result-body">${escapeHtml(res.body)}</div>`
+    : "";
+
+  const sourceHtml = meta.sourceUrl
+    ? `<div class="source-foot">Источник: <a href="${meta.sourceUrl}" target="_blank" rel="noopener">${escapeHtml(meta.sourceLabel || meta.sourceUrl)}</a></div>`
+    : "";
+
+  $("results").innerHTML = `
+    <article class="result">
+      <div class="result-head">
+        <div class="dot"></div>
+        <div class="result-title">${escapeHtml(subject)} · ${escapeHtml(grade)} класс${num ? ` · №${escapeHtml(num)}` : ""}</div>
+        <div class="result-sub">${escapeHtml(book)}</div>
+      </div>
+      ${bodyHtml}
+      ${answerBlock}
+      ${sourceHtml}
+    </article>`;
+}
+
+function escapeHtml(s){
+  return String(s ?? "")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+/* ======================= ГЛАВНАЯ ФУНКЦИЯ ======================= */
+
+let busy = false;
+
+async function solve(){
+  if (busy) return;
+  const subject = $("subject").value;
+  const grade   = $("grade").value;
+  const book    = $("book").value;
+  const numRaw  = $("taskNum").value.trim();
+  const taskText= $("taskText").value.trim();
+  const btn     = $("searchBtn");
+
+  if (!numRaw && !taskText){
+    $("results").innerHTML = '<div class="empty">Введи номер задания или вставь текст задачи.</div>';
     return;
   }
 
+  busy = true;
   btn.disabled = true;
-  box.innerHTML = `
-    <div class="loading">
-      <div class="spinner"></div>
-      ИИ думает над заданием…
-    </div>`;
+  renderLoading("Подготавливаю поиск…");
 
   try {
-    const prompt = buildPrompt({ subject, grade, book, num: numRaw || "—", text });
-
-    // Puter AI — бесплатный, не блокируется CORS
-    const raw = await puter.ai.chat(prompt, { model: "gpt-4o-mini" });
-    // API может вернуть строку или объект
-    const responseText = typeof raw === "string"
-      ? raw
-      : (raw?.message?.content ?? raw?.text ?? raw?.toString?.() ?? "");
-
-    console.log("AI raw:", responseText);
-
-    if (!responseText || responseText.length < 5){
-      throw new Error("ИИ вернул пустой ответ");
+    // 0. Если вставлен текст задачи — сразу решаем через ИИ
+    if (taskText){
+      renderLoading("Решаю задачу…");
+      const res = await solveFromTaskText({ subject, grade, book, num: numRaw, taskText });
+      if (res){
+        renderResult(res, { subject, grade, book, num: numRaw });
+        return;
+      }
     }
 
-    const { body, answer } = parseAI(responseText);
+    // 1. Авторизация Puter (чтобы заработал серверный fetch)
+    renderLoading("Проверяю доступ к поиску…");
+    await ensureAuth();
 
-    const answerBlock = answer
-      ? `<div class="answer-box">
-           <div class="answer-label">Ответ</div>
-           <div class="answer-value">${answer}</div>
-         </div>`
-      : "";
+    // 2. Кандидаты
+    const candidates = buildCandidates(subject, grade, book, numRaw);
+    const tried = new Set();
+    let found = null;
+    const debugLog = [];
 
-    box.innerHTML = `
-      <article class="result">
-        <div class="result-head">
-          <div class="dot"></div>
-          <div class="result-title">${subject} · ${grade} класс${numRaw ? " · №" + numRaw : ""}</div>
-          <div class="result-sub">${book}</div>
-        </div>
-        <div class="result-body">${body || "Решение выше."}</div>
-        ${answerBlock}
-      </article>`;
+    const tryList = async (list) => {
+      for (const c of list){
+        if (tried.has(c.url)) continue;
+        tried.add(c.url);
+        renderLoading(`Ищу решение: ${c.label}…`);
+        try {
+          const fetched = await raceFetch(c.url);
+          const page = extractPage(fetched.text, c.url);
 
+          debugLog.push(`${c.label}: ${fetched.method}, text=${page.text.length}, img=${page.images.length}`);
+
+          // Если поисковая выдача — достаём из неё ссылки на ГДЗ и добавляем в очередь
+          if (c.type === "search" && page.links?.length){
+            const gdzLinks = page.links.filter(isGdzLink).slice(0, 4);
+            gdzLinks.forEach((u, idx) => {
+              const label = `Найдено: ${new URL(u).hostname}`;
+              if (!tried.has(u)){
+                // вставляем сразу после текущего
+                list.splice(list.indexOf(c) + 1 + idx, 0, { url:u, label, type:"page" });
+              }
+            });
+          }
+
+          if (page.text.length < 40 && page.images.length === 0) continue;
+          if (!isRelevant(page.text, numRaw) && page.images.length === 0 && c.type !== "search") continue;
+
+          renderLoading(`Извлекаю ответ из ${c.label}…`);
+          const res = await extractAnswerWithAI({
+            subject, grade, book, num: numRaw,
+            materialText: page.text,
+            images: page.images,
+            sourceUrl: c.url
+          });
+
+          if (res && res.answer && !/НЕ НАЙДЕНО/i.test(res.raw)){
+            found = { res, sourceUrl: c.url, sourceLabel: c.label };
+            break;
+          }
+        } catch(e){
+          debugLog.push(`${c.label}: ошибка — ${e.message}`);
+        }
+      }
+    };
+
+    // Сначала пробуем первые 4 самых вероятных, затем остальные
+    const batch1 = candidates.slice(0, 4);
+    const batch2 = candidates.slice(4);
+    await tryList(batch1);
+    if (!found) await tryList(batch2);
+
+    if (found){
+      renderResult(found.res, {
+        subject, grade, book, num: numRaw,
+        sourceUrl: found.sourceUrl,
+        sourceLabel: found.sourceLabel
+      });
+    } else {
+      $("results").innerHTML = `
+        <div class="error">
+          <b>Не удалось найти ответ по номеру ${escapeHtml(numRaw)}.</b><br>
+          Возможные причины: такого номера нет в этом учебнике, сайты ГДЗ не отдали страницу, или номер записан иначе.<br><br>
+          Вставь текст задачи в поле «Я знаю текст задачи» — тогда ИИ решит её точно.
+          <details style="margin-top:12px">
+            <summary style="cursor:pointer;color:var(--muted);font-size:12px">Отладка</summary>
+            <div style="margin-top:8px;font-size:11px;color:var(--dim);font-family:monospace;white-space:pre-wrap">${escapeHtml(debugLog.join("\n"))}</div>
+          </details>
+        </div>`;
+    }
   } catch(e){
-    console.error("AI error:", e);
-    box.innerHTML = `
+    console.error(e);
+    $("results").innerHTML = `
       <div class="error">
-        <b>Не получилось.</b> ${e.message || e}<br><br>
-        Проверь: интернет есть? Открой консоль (F12) и посмотри ошибку.<br>
-        Если пишет про авторизацию — обнови страницу и попробуй снова (Puter может спросить вход при первом запросе).
+        <b>Ошибка:</b> ${escapeHtml(e.message || e)}<br><br>
+        Попробуй ещё раз или вставь текст задачи вручную.
       </div>`;
+  } finally {
+    busy = false;
+    btn.disabled = false;
   }
-
-  btn.disabled = false;
 }
 
-document.getElementById("taskNum").addEventListener("keydown", e => {
-  if (e.key === "Enter") solve();
-});
+$("taskNum").addEventListener("keydown", e => { if (e.key === "Enter") solve(); });
 </script>
 </body>
 </html>
