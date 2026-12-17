@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>НДЗ — ответ по номеру</title>
+<script src="https://js.puter.com/v2/"></script>
+<style>
+  :root{
+    --bg:#050505; --card:rgba(18,18,18,.75); --card2:#1a1a1a;
+    --ink:#f5f5f5; --muted:#8a8a8a; --dim:#5a5a5a;
+    --line:rgba(255,255,255,.08); --r:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.55;
+    -webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden;position:relative;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(600px 400px at 15% -10%, rgba(255,255,255,.06), transparent 60%),
+      radial-gradient(700px 500px at 95% 10%, rgba(255,255,255,.04), transparent 60%),
+      radial-gradient(500px 400px at 50% 110%, rgba(255,255,255,.03), transparent 60%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px);
+    background-size:48px 48px;
+    mask-image:radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+    -webkit-mask-image:radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:32px 16px 80px;position:relative;z-index:1}
+
+  header{display:flex;align-items:center;gap:14px;margin-bottom:32px}
+  .logo{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;
+    background:#fff;color:#000;font-weight:800;font-size:15px;letter-spacing:-.5px;
+    box-shadow:0 8px 30px rgba(255,255,255,.2);position:relative}
+  .logo::after{content:"";position:absolute;inset:-1px;border-radius:14px;background:#fff;filter:blur(14px);opacity:.25;z-index:-1}
+  header h1{font-size:21px;margin:0;letter-spacing:-.4px;font-weight:700}
+  header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+
+  .search{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:22px;margin-bottom:28px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    box-shadow:0 20px 50px -20px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+  @media(max-width:600px){.row{grid-template-columns:1fr}}
+  label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;
+    text-transform:uppercase;letter-spacing:.7px;font-weight:600}
+  select,input,textarea{width:100%;background:var(--card2);border:1.5px solid transparent;
+    border-radius:11px;padding:12px 14px;color:var(--ink);font-size:15px;
+    outline:none;transition:.18s;font-family:inherit;resize:vertical}
+  select:focus,input:focus,textarea:focus{border-color:#fff;background:#222;box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+  .num-row{display:flex;gap:10px}
+  .num-row input{flex:1}
+  button.go{background:#fff;color:#000;border:none;border-radius:11px;padding:12px 24px;
+    font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;
+    transition:.18s;box-shadow:0 8px 30px -6px rgba(255,255,255,.3)}
+  button.go:hover{transform:translateY(-1px);box-shadow:0 12px 36px -6px rgba(255,255,255,.4)}
+  button.go:disabled{opacity:.5;cursor:wait;transform:none}
+
+  .result{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:24px;margin-bottom:16px;backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+    box-shadow:0 20px 50px -20px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06);
+    animation:fadeUp .4s ease both;position:relative;overflow:hidden;
+  }
+  .result::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,#fff,transparent);opacity:.4;
+  }
+  .result-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;
+    padding-bottom:16px;border-bottom:1px solid var(--line)}
+  .dot{width:9px;height:9px;border-radius:50%;background:#fff;
+    box-shadow:0 0 12px rgba(255,255,255,.6);flex-shrink:0}
+  .result-title{font-weight:700;font-size:16px;letter-spacing:-.2px}
+  .result-sub{color:var(--muted);font-size:12.5px;margin-left:auto}
+
+  .result-body{font-size:15px;color:#d8d8d8;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+  .result-body strong{color:#fff}
+
+  .answer-box{
+    margin-top:18px;padding:16px 20px;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.25);
+    border-radius:14px;
+    box-shadow:0 8px 30px rgba(255,255,255,.08);
+  }
+  .answer-label{font-size:11px;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.7px;font-weight:600;margin-bottom:6px}
+  .answer-value{font-size:22px;font-weight:800;color:#fff;letter-spacing:-.3px}
+
+  .loading{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:20px;color:var(--muted);font-size:14px;display:flex;align-items:center;gap:12px;
+    backdrop-filter:blur(20px);animation:fadeUp .3s ease both}
+  .spinner{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.1);
+    border-top-color:#fff;animation:spin .8s linear infinite;flex-shrink:0}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+  .error{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);
+    border-radius:var(--r);padding:18px;color:#d0d0d0;font-size:14px;
+    animation:fadeUp .3s ease both}
+  .error b{color:#fff}
+
+  .empty{text-align:center;color:var(--muted);padding:48px 0;font-size:14px}
+  .empty svg{display:block;margin:0 auto 14px;opacity:.4}
+
+  select{appearance:none;-webkit-appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2.5'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+
+  .extra{margin-top:14px}
+  .extra summary{cursor:pointer;font-size:13px;color:var(--muted);user-select:none;padding:6px 0}
+  .extra summary:hover{color:#fff}
+  .extra textarea{margin-top:10px;min-height:80px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">НДЗ</div>
+    <div>
+      <h1>НДЗ — ответ по номеру</h1>
+      <p>Введи номер — ИИ решит и покажет ответ</p>
+    </div>
+  </header>
+
+  <div class="search">
+    <div class="row">
+      <div><label>Предмет</label>
+        <select id="subject">
+          <option value="математика">Математика</option>
+          <option value="русский язык">Русский язык</option>
+          <option value="физика">Физика</option>
+          <option value="химия">Химия</option>
+          <option value="английский язык">Английский язык</option>
+        </select>
+      </div>
+      <div><label>Класс</label>
+        <select id="grade">
+          <option value="5">5 класс</option>
+          <option value="6">6 класс</option>
+          <option value="7">7 класс</option>
+          <option value="8">8 класс</option>
+          <option value="9">9 класс</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>Учебник / автор</label>
+        <select id="book">
+          <option value="Виленкин">Виленкин</option>
+          <option value="Ладыженская">Ладыженская</option>
+          <option value="Мерзляк">Мерзляк</option>
+          <option value="Макарычев">Макарычев</option>
+          <option value="Пёрышкин">Пёрышкин</option>
+          <option value="другой">Другой</option>
+        </select>
+      </div>
+      <div><label>Номер задания</label>
+        <div class="num-row">
+          <input id="taskNum" placeholder="755 или 2.115" inputmode="decimal">
+          <button class="go" id="searchBtn" onclick="solve()">Решить</button>
+        </div>
+      </div>
+    </div>
+
+    <details class="extra">
+      <summary>▸ Я знаю текст задачи — вставить (необязательно, но точнее)</summary>
+      <textarea id="taskText" placeholder="Например: Реши уравнение 3x + 5 = 20"></textarea>
+    </details>
+  </div>
+
+  <div id="results">
+    <div class="empty">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      Введи номер задания — покажу ответ и как его получили
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Промпт для ИИ ---------- */
+function buildPrompt({subject, grade, book, num, text}){
+  const lines = [];
+  lines.push("Ты — помощник по школьным домашним заданиям. Отвечай кратко и по делу на русском языке.");
+
+  if (text && text.trim()){
+    lines.push("");
+    lines.push("Задача:");
+    lines.push(text.trim());
+  } else {
+    lines.push("");
+    lines.push(`Найди и реши задание №${num} из учебника «${subject}», ${grade} класс, автор ${book}.`);
+    lines.push("Если точно знаешь это задание — приведи условие и решение. Если не знаешь точно — скажи об этом.");
+  }
+
+  lines.push("");
+  lines.push("Формат ответа (строго):");
+  lines.push("1. Условие (1-2 строки).");
+  lines.push("2. Решение: 2-5 коротких шагов, каждый с новой строки.");
+  lines.push("3. Последняя строка: «ОТВЕТ: ...» — только сам ответ, без пояснений.");
+
+  return lines.join("\n");
+}
+
+/* ---------- Парсим ответ ИИ ---------- */
+function parseAI(raw){
+  const text = (raw || "").trim();
+
+  // Ищем "ОТВЕТ:" в любой форме
+  const ansMatch = text.match(/(?:ОТВЕТ|Ответ)\s*[:\-—]\s*(.+)$/m);
+  const answer = ansMatch ? ansMatch[1].trim() : null;
+
+  // Всё, что до "ОТВЕТ:"
+  let body = text;
+  if (ansMatch){
+    const idx = text.lastIndexOf(ansMatch[0]);
+    body = text.slice(0, idx).trim();
+  }
+
+  // Убираем заголовок "Условие:" / "Решение:" и оставляем как есть
+  body = body
+    .replace(/^\d+\.\s*(Условие|Решение)\s*:?\s*/gm, "")
+    .replace(/^\s+|\s+$/g, "")
+    .trim();
+
+  return { body, answer };
+}
+
+/* ---------- Главная функция ---------- */
+async function solve(){
+  const subject = document.getElementById("subject").value;
+  const grade   = document.getElementById("grade").value;
+  const book    = document.getElementById("book").value;
+  const numRaw  = document.getElementById("taskNum").value.trim();
+  const text    = document.getElementById("taskText").value.trim();
+  const btn     = document.getElementById("searchBtn");
+  const box     = document.getElementById("results");
+
+  if (!numRaw && !text){
+    box.innerHTML = '<div class="empty">Введи номер задания или вставь текст задачи.</div>';
+    return;
+  }
+
+  btn.disabled = true;
+  box.innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      ИИ думает над заданием…
+    </div>`;
+
+  try {
+    const prompt = buildPrompt({ subject, grade, book, num: numRaw || "—", text });
+
+    // Puter AI — бесплатный, не блокируется CORS
+    const raw = await puter.ai.chat(prompt, { model: "gpt-4o-mini" });
+    // API может вернуть строку или объект
+    const responseText = typeof raw === "string"
+      ? raw
+      : (raw?.message?.content ?? raw?.text ?? raw?.toString?.() ?? "");
+
+    console.log("AI raw:", responseText);
+
+    if (!responseText || responseText.length < 5){
+      throw new Error("ИИ вернул пустой ответ");
+    }
+
+    const { body, answer } = parseAI(responseText);
+
+    const answerBlock = answer
+      ? `<div class="answer-box">
+           <div class="answer-label">Ответ</div>
+           <div class="answer-value">${answer}</div>
+         </div>`
+      : "";
+
+    box.innerHTML = `
+      <article class="result">
+        <div class="result-head">
+          <div class="dot"></div>
+          <div class="result-title">${subject} · ${grade} класс${numRaw ? " · №" + numRaw : ""}</div>
+          <div class="result-sub">${book}</div>
+        </div>
+        <div class="result-body">${body || "Решение выше."}</div>
+        ${answerBlock}
+      </article>`;
+
+  } catch(e){
+    console.error("AI error:", e);
+    box.innerHTML = `
+      <div class="error">
+        <b>Не получилось.</b> ${e.message || e}<br><br>
+        Проверь: интернет есть? Открой консоль (F12) и посмотри ошибку.<br>
+        Если пишет про авторизацию — обнови страницу и попробуй снова (Puter может спросить вход при первом запросе).
+      </div>`;
+  }
+
+  btn.disabled = false;
+}
+
+document.getElementById("taskNum").addEventListener("keydown", e => {
+  if (e.key === "Enter") solve();
+});
+</script>
+</body>
+</html>
