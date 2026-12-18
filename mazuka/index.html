@@ -1,18 +1,28 @@
 <!DOCTYPE html>
-<html lang="ru" data-accent="purple">
+<html lang="ru" data-accent="purple" data-mode="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Mazuka — выставляй свои творческие работы</title>
 <meta name="theme-color" content="#050505">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
-  :root{
+  :root, :root[data-mode="dark"]{
     --bg:#050505; --card:rgba(18,18,18,.75); --card2:#1a1a1a;
     --ink:#f5f5f5; --muted:#8a8a8a; --dim:#5a5a5a;
     --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.16);
     --accent:#a855f7; --accent-glow:168,85,247; --accent-ink:#fff;
     --r:18px; --card-shadow:0 20px 50px -20px rgba(0,0,0,.85);
+    --overlay:rgba(0,0,0,.75);
+  }
+  :root[data-mode="light"]{
+    --bg:#f6f5fb; --card:rgba(255,255,255,.82); --card2:#ffffff;
+    --ink:#15121c; --muted:#5f5a70; --dim:#8d88a0;
+    --line:rgba(20,15,35,.09); --line-strong:rgba(20,15,35,.18);
+    --accent-ink:#fff;
+    --card-shadow:0 20px 50px -24px rgba(30,20,60,.25);
+    --overlay:rgba(20,10,40,.45);
   }
   :root[data-accent="purple"]{ --accent:#a855f7; --accent-glow:168,85,247; }
   :root[data-accent="red"]   { --accent:#ef4444; --accent-glow:239,68,68; }
@@ -29,18 +39,16 @@
     font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:var(--bg); color:var(--ink); line-height:1.55;
     -webkit-font-smoothing:antialiased; min-height:100vh;
-    overflow-x:hidden; position:relative; transition:background .35s ease;
-    padding-bottom:calc(84px + env(safe-area-inset-bottom));
+    overflow-x:hidden; position:relative; transition:background .35s ease, color .35s ease;
+    padding-bottom:calc(92px + env(safe-area-inset-bottom));
   }
   body.intro-lock{overflow:hidden}
-
   body::before{
     content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
     background:
       radial-gradient(700px 450px at 12% -8%, rgba(var(--accent-glow),.16), transparent 62%),
       radial-gradient(700px 500px at 92% 6%, rgba(var(--accent-glow),.10), transparent 62%),
       radial-gradient(600px 450px at 50% 112%, rgba(var(--accent-glow),.10), transparent 62%);
-    transition:background .35s ease;
   }
   body::after{
     content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
@@ -50,15 +58,15 @@
     background-size:48px 48px;
     mask-image:radial-gradient(ellipse at 50% 0%, #000 30%, transparent 76%);
     -webkit-mask-image:radial-gradient(ellipse at 50% 0%, #000 30%, transparent 76%);
-    opacity:.4;
+    opacity:.35;
   }
+  :root[data-mode="light"] body::after{opacity:.18}
 
+  /* ИНТРО */
   #intro{
-    position:fixed; inset:0; z-index:1000; display:grid; place-items:center;
+    position:fixed; inset:0; z-index:2000; display:grid; place-items:center;
     padding:32px; text-align:center;
-    background:
-      radial-gradient(circle at 50% 42%, rgba(var(--accent-glow),.16), transparent 62%),
-      #050505;
+    background:radial-gradient(circle at 50% 42%, rgba(var(--accent-glow),.16), transparent 62%), var(--bg);
     transition:opacity .7s ease, visibility .7s ease;
   }
   #intro.hide{opacity:0; visibility:hidden; pointer-events:none}
@@ -71,36 +79,19 @@
     box-shadow:0 10px 34px -6px rgba(var(--accent-glow),.55);
     animation:introMark 10s ease forwards;
   }
-  @keyframes introMark{
-    0%{opacity:0;transform:scale(.6) rotate(-20deg)}
-    10%{opacity:1;transform:scale(1) rotate(0)}
-    85%{opacity:1;transform:scale(1) rotate(0)}
-    100%{opacity:0;transform:scale(1.15) rotate(8deg)}
-  }
+  @keyframes introMark{0%{opacity:0;transform:scale(.6) rotate(-20deg)}10%{opacity:1;transform:none}85%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.15) rotate(8deg)}}
   .intro-text{
     font-size:clamp(20px,4.4vw,34px); font-weight:800; letter-spacing:-.6px; line-height:1.42; margin:0;
-    background:linear-gradient(100deg,#ffffff 15%, var(--accent) 92%);
+    background:linear-gradient(100deg,var(--ink) 15%, var(--accent) 92%);
     -webkit-background-clip:text; background-clip:text; color:transparent;
     animation:introAnim 10s cubic-bezier(.22,1,.36,1) forwards;
   }
-  @keyframes introAnim{
-    0%{opacity:0; transform:translateY(26px) scale(.96); filter:blur(10px)}
-    10%{opacity:1; transform:none; filter:blur(0)}
-    88%{opacity:1; transform:none; filter:blur(0)}
-    100%{opacity:0; transform:translateY(-18px) scale(1.03); filter:blur(8px)}
-  }
-  .intro-line{
-    width:180px; height:2px; margin:26px auto 0; border-radius:2px;
-    background:linear-gradient(90deg,transparent,var(--accent),transparent);
-    animation:introLine 10s ease forwards;
-  }
-  @keyframes introLine{
-    0%{transform:scaleX(0);opacity:0}14%{transform:scaleX(1);opacity:1}
-    86%{transform:scaleX(1);opacity:1}100%{transform:scaleX(.2);opacity:0}
-  }
+  @keyframes introAnim{0%{opacity:0; transform:translateY(26px) scale(.96); filter:blur(10px)}10%{opacity:1; transform:none; filter:blur(0)}88%{opacity:1; transform:none; filter:blur(0)}100%{opacity:0; transform:translateY(-18px) scale(1.03); filter:blur(8px)}}
+  .intro-line{width:180px; height:2px; margin:26px auto 0; border-radius:2px; background:linear-gradient(90deg,transparent,var(--accent),transparent); animation:introLine 10s ease forwards;}
+  @keyframes introLine{0%{transform:scaleX(0);opacity:0}14%{transform:scaleX(1);opacity:1}86%{transform:scaleX(1);opacity:1}100%{transform:scaleX(.2);opacity:0}}
   .skip-intro{
     position:absolute; bottom:28px; left:50%; transform:translateX(-50%);
-    background:rgba(255,255,255,.06); border:1px solid var(--line-strong);
+    background:var(--card); border:1px solid var(--line-strong);
     color:var(--muted); font-size:13px; padding:9px 18px; border-radius:99px;
     cursor:pointer; font-family:inherit; transition:.2s;
   }
@@ -108,117 +99,142 @@
 
   #app{opacity:0; transform:translateY(12px); pointer-events:none; transition:opacity .8s ease, transform .8s ease}
   #app.show{opacity:1; transform:none; pointer-events:auto}
+  .wrap{max-width:960px; margin:0 auto; padding:24px 16px 40px; position:relative; z-index:1}
 
-  .wrap{max-width:900px; margin:0 auto; padding:26px 16px 40px; position:relative; z-index:1}
-
-  header{display:flex; align-items:center; gap:14px; margin-bottom:16px}
+  header{display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap}
   .logo{
-    width:52px; height:52px; border-radius:16px; display:grid; place-items:center;
-    font-size:26px; font-weight:900; flex-shrink:0; letter-spacing:-1px;
+    width:50px; height:50px; border-radius:16px; display:grid; place-items:center;
+    font-size:25px; font-weight:900; flex-shrink:0;
     background:linear-gradient(140deg, var(--accent), rgba(var(--accent-glow),.45));
     color:var(--accent-ink);
     box-shadow:0 10px 34px -6px rgba(var(--accent-glow),.55);
   }
-  header .titles{flex:1; min-width:0}
+  header .titles{flex:1; min-width:140px}
   header h1{margin:0; font-size:21px; font-weight:900; letter-spacing:-.5px}
   header p{margin:2px 0 0; font-size:13px; color:var(--muted)}
 
-  #headerAuth{flex-shrink:0}
+  .head-actions{display:flex; align-items:center; gap:8px}
+  .icon-btn{
+    width:40px; height:40px; border-radius:12px; border:1px solid var(--line);
+    background:var(--card); color:var(--ink); cursor:pointer; font-size:17px;
+    display:grid; place-items:center; position:relative; transition:.15s;
+    font-family:inherit;
+  }
+  .icon-btn:hover{border-color:var(--line-strong); transform:translateY(-1px)}
+  .icon-btn .badge-dot{
+    position:absolute; top:-4px; right:-4px; min-width:18px; height:18px;
+    padding:0 5px; border-radius:99px; background:var(--accent); color:var(--accent-ink);
+    font-size:10.5px; font-weight:900; display:grid; place-items:center;
+  }
   .user-chip{
-    width:42px; height:42px; border-radius:50%; border:none; cursor:pointer;
-    font-family:inherit; font-size:16px; font-weight:800; color:var(--accent-ink);
+    width:40px; height:40px; border-radius:50%; border:none; cursor:pointer;
+    font-family:inherit; font-size:15px; font-weight:800; color:var(--accent-ink);
     background:linear-gradient(140deg, var(--accent), rgba(var(--accent-glow),.5));
     box-shadow:0 8px 24px -8px rgba(var(--accent-glow),.7);
-    transition:.15s;
+    display:grid; place-items:center; overflow:hidden; padding:0;
   }
-  .user-chip:hover{transform:scale(1.05)}
+  .user-chip img{width:100%; height:100%; object-fit:cover}
 
   .theme-strip{
     display:flex; align-items:center; gap:8px; flex-wrap:wrap;
     background:var(--card); border:1px solid var(--line);
-    border-radius:14px; padding:10px 14px; margin-bottom:18px;
+    border-radius:14px; padding:10px 14px; margin-bottom:16px;
     backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
   }
-  .theme-strip .lbl{font-size:11px; color:var(--muted); text-transform:uppercase;
-    letter-spacing:.7px; font-weight:700; margin-right:4px}
-  .theme-strip button{
+  .theme-strip .lbl{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.7px; font-weight:700; margin-right:4px}
+  .theme-strip button.dot-color{
     width:24px; height:24px; border-radius:50%; border:2px solid transparent;
     background:var(--c); cursor:pointer; opacity:.55; transition:.18s; padding:0;
   }
-  .theme-strip button:hover{opacity:.9; transform:scale(1.08)}
-  .theme-strip button.active{opacity:1; border-color:#fff; transform:scale(1.12);
-    box-shadow:0 0 0 4px rgba(var(--accent-glow),.18)}
+  .theme-strip button.dot-color:hover{opacity:.9; transform:scale(1.08)}
+  .theme-strip button.dot-color.active{opacity:1; border-color:var(--ink); transform:scale(1.12); box-shadow:0 0 0 4px rgba(var(--accent-glow),.18)}
+
+  /* Баннеры */
+  .banner-row{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px}
+  @media(max-width:700px){ .banner-row{grid-template-columns:1fr} }
+  .banner{
+    background:linear-gradient(135deg, rgba(var(--accent-glow),.18), var(--card));
+    border:1px solid var(--line-strong); border-radius:var(--r);
+    padding:16px 18px; position:relative; overflow:hidden;
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  }
+  .banner h3{margin:0 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); font-weight:800}
+  .banner .big{font-size:19px; font-weight:900; letter-spacing:-.3px}
+  .banner .sub{font-size:12.5px; color:var(--muted); margin-top:4px}
+  .banner-cover{
+    display:flex; align-items:center; gap:12px; cursor:pointer;
+  }
+  .banner-cover img{width:74px; height:56px; border-radius:10px; object-fit:cover; border:1px solid var(--line)}
 
   .card{
     background:var(--card); border:1px solid var(--line);
-    border-radius:var(--r); padding:22px; margin-bottom:22px;
+    border-radius:var(--r); padding:20px; margin-bottom:20px;
     backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
     box-shadow:var(--card-shadow), inset 0 1px 0 rgba(255,255,255,.06);
-    position:relative; overflow:hidden; animation:fadeUp .5s ease both;
+    position:relative; overflow:hidden; animation:fadeUp .45s ease both;
   }
   .card::before{
     content:""; position:absolute; top:0; left:0; right:0; height:1px;
     background:linear-gradient(90deg,transparent,var(--accent),transparent); opacity:.5;
   }
-  .card-head{display:flex; align-items:center; gap:12px; margin-bottom:18px}
-  .dot{width:9px; height:9px; border-radius:50%; background:var(--accent);
-    box-shadow:0 0 12px var(--accent); flex-shrink:0}
+  .card-head{display:flex; align-items:center; gap:10px; margin-bottom:16px}
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--accent); box-shadow:0 0 12px var(--accent); flex-shrink:0}
   .card-head h2{margin:0; font-size:17px; font-weight:800; letter-spacing:-.3px}
-
   @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 
   .drop{
     display:flex; flex-direction:column; align-items:center; gap:10px;
-    padding:38px 20px; text-align:center;
+    padding:34px 20px; text-align:center;
     border:2px dashed var(--line-strong); border-radius:16px;
     background:rgba(var(--accent-glow),.03); transition:.22s; cursor:pointer;
   }
   .drop:hover, .drop.drag{ border-color:var(--accent); background:rgba(var(--accent-glow),.09) }
-  .drop-icon{font-size:40px; line-height:1; opacity:.85}
+  .drop-icon{font-size:38px; line-height:1; opacity:.85}
   .drop-title{font-size:15.5px; font-weight:700}
-  .drop-sub{font-size:13px; color:var(--muted); max-width:360px}
+  .drop-sub{font-size:13px; color:var(--muted); max-width:380px}
 
   .btn{
-    border:none; border-radius:12px; padding:12px 24px; font-size:15px;
+    border:none; border-radius:12px; padding:11px 22px; font-size:14.5px;
     font-weight:700; cursor:pointer; font-family:inherit; transition:.18s;
     display:inline-flex; align-items:center; gap:8px;
   }
-  .btn.primary{
-    background:var(--accent); color:var(--accent-ink);
-    box-shadow:0 10px 30px -8px rgba(var(--accent-glow),.6);
-  }
+  .btn.primary{ background:var(--accent); color:var(--accent-ink); box-shadow:0 10px 30px -8px rgba(var(--accent-glow),.6) }
   .btn.primary:hover{transform:translateY(-1px); box-shadow:0 14px 34px -8px rgba(var(--accent-glow),.75)}
   .btn.primary:disabled{opacity:.5; cursor:wait; transform:none}
   .btn.ghost{ background:var(--card2); color:var(--muted); border:1px solid var(--line) }
   .btn.ghost:hover{color:var(--ink); border-color:var(--line-strong)}
-  .btn.small{ padding:8px 14px; font-size:13px; border-radius:10px }
+  .btn.danger{ background:rgba(239,68,68,.16); color:#ff8a8a; border:1px solid rgba(239,68,68,.35) }
+  .btn.danger:hover{background:rgba(239,68,68,.25)}
+  .btn.small{ padding:7px 13px; font-size:12.5px; border-radius:10px }
 
-  .form{display:flex; flex-direction:column; gap:14px}
-  .preview{
-    position:relative; border-radius:14px; overflow:hidden;
-    border:1px solid var(--line); max-width:340px; background:var(--card2);
-  }
+  .form{display:flex; flex-direction:column; gap:13px}
+  .preview{position:relative; border-radius:14px; overflow:hidden; border:1px solid var(--line); max-width:340px; background:var(--card2)}
   .preview img{width:100%; display:block; max-height:280px; object-fit:cover}
   .preview .rm{
     position:absolute; top:8px; right:8px; width:30px; height:30px;
     border-radius:50%; border:none; cursor:pointer; font-size:18px; line-height:1;
     background:rgba(0,0,0,.72); color:#fff; font-family:inherit;
   }
-  .row{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  .row{display:grid; grid-template-columns:1fr 1fr; gap:13px}
   @media(max-width:620px){ .row{grid-template-columns:1fr} }
   label{
     display:block; font-size:11px; color:var(--muted); margin-bottom:6px;
     text-transform:uppercase; letter-spacing:.7px; font-weight:700;
   }
   label .opt{color:var(--dim); text-transform:none; letter-spacing:0; font-weight:500}
-  input[type="text"], input[type="date"], input[type="password"], textarea{
+  input[type="text"], input[type="date"], input[type="password"], textarea, select{
     width:100%; background:var(--card2); border:1.5px solid transparent;
-    border-radius:12px; padding:12px 14px; color:var(--ink); font-size:15px;
+    border-radius:12px; padding:11px 13px; color:var(--ink); font-size:14.5px;
     outline:none; transition:.18s; font-family:inherit; resize:vertical;
   }
-  input:focus, textarea:focus{ border-color:var(--accent); box-shadow:0 0 0 4px rgba(var(--accent-glow),.16) }
+  select{appearance:none; -webkit-appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2.5'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat:no-repeat; background-position:right 12px center; padding-right:34px;
+  }
+  input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shadow:0 0 0 4px rgba(var(--accent-glow),.16) }
   input.err, textarea.err{ border-color:#ef4444; box-shadow:0 0 0 4px rgba(239,68,68,.14) }
   input[type="date"]{color-scheme:dark}
+  :root[data-mode="light"] input[type="date"]{color-scheme:light}
   .form-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:4px}
   .bot-note{
     font-size:12.5px; color:var(--muted); display:flex; align-items:center; gap:7px;
@@ -226,94 +242,135 @@
     border:1px solid var(--line); border-radius:11px;
   }
 
-  .section-title{
-    font-size:12px; color:var(--muted); text-transform:uppercase;
-    letter-spacing:.8px; font-weight:800; margin:26px 0 12px;
+  /* Галерея + фильтры */
+  .gallery-head{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:10px; flex-wrap:wrap; margin:22px 0 12px;
   }
-  .gallery{ display:grid; grid-template-columns:repeat(auto-fill,minmax(228px,1fr)); gap:16px }
+  .gallery-head h2{
+    margin:0; font-size:12px; color:var(--muted); text-transform:uppercase;
+    letter-spacing:.8px; font-weight:800;
+  }
+  .toolbar{
+    display:grid; grid-template-columns:2fr 1fr 1fr 1fr auto; gap:8px;
+    margin-bottom:14px; align-items:center;
+  }
+  @media(max-width:760px){
+    .toolbar{grid-template-columns:1fr 1fr}
+    .toolbar .search-wrap{grid-column:1/-1}
+    .toolbar .reset-wrap{grid-column:1/-1}
+  }
+  .toolbar input, .toolbar select{padding:10px 12px; font-size:13.5px}
+  .toolbar .btn{padding:10px 14px; font-size:13px; justify-content:center}
+  .fav-toggle.active{background:var(--accent); color:var(--accent-ink); border-color:transparent}
+
+  .gallery{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:15px }
   .work{
     background:var(--card); border:1px solid var(--line); border-radius:16px;
     overflow:hidden; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
-    transition:.22s; animation:fadeUp .4s ease both;
+    transition:.22s; animation:fadeUp .4s ease both; display:flex; flex-direction:column;
   }
   .work:hover{transform:translateY(-3px); border-color:var(--line-strong); box-shadow:0 18px 40px -22px rgba(0,0,0,.9)}
-  .work-img{position:relative; aspect-ratio:4/3; background:var(--card2); overflow:hidden}
+  .work-img{position:relative; aspect-ratio:4/3; background:var(--card2); overflow:hidden; cursor:zoom-in}
   .work-img img{width:100%; height:100%; object-fit:cover; display:block; transition:transform .45s ease}
   .work:hover .work-img img{transform:scale(1.06)}
   .badge{
-    position:absolute; top:9px; left:9px; font-size:10.5px; font-weight:800;
-    padding:4px 9px; border-radius:99px; text-transform:uppercase;
-    letter-spacing:.6px; backdrop-filter:blur(8px);
+    position:absolute; top:8px; left:8px; font-size:10px; font-weight:800;
+    padding:3px 8px; border-radius:99px; text-transform:uppercase;
+    letter-spacing:.5px; backdrop-filter:blur(8px);
   }
-  .badge.mine{background:rgba(var(--accent-glow),.85); color:#fff}
-  .work-body{padding:13px 15px 15px}
-  .work-title{margin:0 0 7px; font-size:14.5px; font-weight:800; letter-spacing:-.2px}
-  .work-meta{display:flex; flex-wrap:wrap; gap:5px 12px; font-size:12.5px; color:var(--muted)}
+  .badge.mine{background:rgba(var(--accent-glow),.88); color:#fff}
+  .badge.cat{left:auto; right:8px; background:rgba(0,0,0,.65); color:#fff}
+  .work-body{padding:12px 14px 13px; display:flex; flex-direction:column; gap:6px; flex:1}
+  .work-title{margin:0; font-size:14.5px; font-weight:800; letter-spacing:-.2px}
+  .work-meta{display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; color:var(--muted)}
+  .work-author{
+    background:none; border:none; padding:0; color:var(--ink); font-weight:700;
+    cursor:pointer; font-family:inherit; font-size:12.5px; text-decoration:underline dotted var(--muted);
+  }
+  .work-author:hover{color:var(--accent)}
+  .work-stats{
+    display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted);
+    margin-top:2px;
+  }
+  .work-stats .mini-btn{
+    background:var(--card2); border:1px solid var(--line); color:var(--muted);
+    border-radius:8px; padding:4px 8px; font-size:12px; cursor:pointer; font-family:inherit;
+    display:inline-flex; align-items:center; gap:4px; transition:.15s;
+  }
+  .work-stats .mini-btn:hover{color:var(--ink); border-color:var(--line-strong)}
+  .work-stats .mini-btn.liked{color:#ff6b8b; border-color:rgba(255,107,139,.45); background:rgba(255,107,139,.12)}
+  .work-stats .mini-btn.faved{color:#f5b942; border-color:rgba(245,185,66,.45); background:rgba(245,185,66,.12)}
   .work-foot{
     display:flex; align-items:center; justify-content:space-between;
-    margin-top:9px; padding-top:9px; border-top:1px solid var(--line);
-    font-size:12px; color:var(--dim);
+    margin-top:auto; padding-top:8px; border-top:1px solid var(--line);
+    font-size:11.5px; color:var(--dim);
   }
   .del{
-    background:none; border:none; color:var(--dim); font-size:12px;
-    cursor:pointer; font-family:inherit; padding:2px 6px; border-radius:6px; transition:.15s;
+    background:none; border:none; color:var(--dim); font-size:11.5px;
+    cursor:pointer; font-family:inherit; padding:2px 6px; border-radius:6px;
   }
-  .del:hover{color:#ef4444; background:rgba(239,68,68,.1)}
+  .del:hover{color:#ef4444; background:rgba(239,68,68,.12)}
 
-  .empty{ grid-column:1/-1; text-align:center; color:var(--muted); padding:46px 0; font-size:14px }
+  .empty{grid-column:1/-1; text-align:center; color:var(--muted); padding:44px 0; font-size:14px}
   .empty .ico{font-size:34px; display:block; margin-bottom:10px; opacity:.45}
 
-  .guest-block{ text-align:center; padding:24px 16px; color:var(--muted); font-size:14px }
-  .guest-block p{ margin:0 0 14px }
+  /* Скелетоны */
+  .skeleton{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    overflow:hidden; animation:pulse 1.4s infinite ease-in-out;
+  }
+  .skeleton .sk-img{aspect-ratio:4/3; background:var(--card2)}
+  .skeleton .sk-line{height:12px; margin:12px 14px; border-radius:6px; background:var(--card2)}
+  .skeleton .sk-line.short{width:55%}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
 
+  .guest-block{text-align:center; padding:22px 16px; color:var(--muted); font-size:14px}
+  .guest-block p{margin:0 0 14px}
   .setup-warn{
     background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.4);
-    color:#ffb4b4; padding:14px 18px; border-radius:14px; margin-bottom:18px;
-    font-size:13.5px; line-height:1.6;
+    color:#ffb4b4; padding:14px 18px; border-radius:14px; margin-bottom:18px; font-size:13.5px;
   }
-  .setup-warn b{color:#fff}
   .setup-warn code{background:rgba(0,0,0,.4); padding:2px 6px; border-radius:5px; font-size:12.5px}
 
+  /* Нижняя навигация */
   .bottom-nav{
-    position:fixed; left:50%; bottom:calc(16px + env(safe-area-inset-bottom));
-    transform:translateX(-50%); display:flex; gap:6px; padding:6px; z-index:60;
-    background:rgba(16,16,16,.85); border:1px solid var(--line-strong);
+    position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom));
+    transform:translateX(-50%); display:flex; gap:4px; padding:5px; z-index:60;
+    background:var(--card); border:1px solid var(--line-strong);
     border-radius:20px; backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
-    box-shadow:0 18px 50px -18px rgba(0,0,0,.95);
+    box-shadow:0 18px 50px -18px rgba(0,0,0,.75);
   }
   .bottom-nav button{
-    display:flex; flex-direction:column; align-items:center; gap:3px;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
     background:none; border:none; cursor:pointer; font-family:inherit;
-    color:var(--muted); font-size:11.5px; font-weight:700; letter-spacing:.2px;
-    padding:9px 22px; border-radius:15px; transition:.18s;
+    color:var(--muted); font-size:10.5px; font-weight:700;
+    padding:8px 16px; border-radius:15px; transition:.18s;
   }
-  .bottom-nav button span{font-size:19px; line-height:1}
+  .bottom-nav button span{font-size:18px; line-height:1}
   .bottom-nav button:hover{color:var(--ink)}
-  .bottom-nav button.active{
-    color:var(--accent-ink); background:var(--accent);
-    box-shadow:0 8px 26px -8px rgba(var(--accent-glow),.7);
-  }
+  .bottom-nav button.active{color:var(--accent-ink); background:var(--accent); box-shadow:0 8px 26px -8px rgba(var(--accent-glow),.7)}
 
+  /* Шторки */
   .backdrop{
-    position:fixed; inset:0; z-index:70; background:rgba(0,0,0,.62);
+    position:fixed; inset:0; z-index:70; background:rgba(0,0,0,.6);
     backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
     opacity:0; visibility:hidden; transition:.3s;
   }
   .backdrop.open{opacity:1; visibility:visible}
-
   .sheet{
     position:fixed; z-index:80; left:0; right:0; bottom:0;
-    max-height:88vh; display:flex; flex-direction:column;
+    max-height:90vh; display:flex; flex-direction:column;
     background:var(--card); border-top:1px solid var(--line-strong);
     border-radius:26px 26px 0 0;
     backdrop-filter:blur(26px); -webkit-backdrop-filter:blur(26px);
     transform:translateY(102%); transition:transform .38s cubic-bezier(.22,1,.36,1);
-    box-shadow:0 -20px 60px -20px rgba(0,0,0,.95);
+    box-shadow:0 -20px 60px -20px rgba(0,0,0,.85);
   }
   .sheet.open{transform:translateY(0)}
-  .sheet-inner{max-width:900px; width:100%; margin:0 auto; padding:16px 16px 26px; overflow-y:auto}
-  .sheet-handle{width:42px; height:4px; border-radius:4px; background:var(--line-strong); margin:0 auto 14px}
-  .sheet-head{display:flex; align-items:center; gap:12px; margin-bottom:18px}
+  .sheet-inner{max-width:920px; width:100%; margin:0 auto; padding:14px 16px 26px; overflow-y:auto}
+  .sheet-handle{width:42px; height:4px; border-radius:4px; background:var(--line-strong); margin:0 auto 12px}
+  .sheet-head{display:flex; align-items:center; gap:12px; margin-bottom:16px}
   .sheet-head h2{margin:0; font-size:18px; font-weight:800; letter-spacing:-.3px; flex:1}
   .sheet-close{
     background:var(--card2); border:1px solid var(--line); color:var(--muted);
@@ -323,77 +380,151 @@
   .sheet-close:hover{color:var(--ink); border-color:var(--line-strong)}
 
   .profile-ava{
-    width:74px; height:74px; border-radius:50%; display:grid; place-items:center;
-    font-size:32px; margin-bottom:14px;
+    width:76px; height:76px; border-radius:50%; display:grid; place-items:center;
+    font-size:30px; margin-bottom:12px; overflow:hidden; position:relative;
     background:linear-gradient(140deg, var(--accent), rgba(var(--accent-glow),.4));
     color:var(--accent-ink);
     box-shadow:0 12px 34px -10px rgba(var(--accent-glow),.7);
   }
-  .profile-username{ font-size:12px; color:var(--muted); margin-bottom:16px }
-  .profile-username b{ color:var(--ink) }
-  .stats{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap}
+  .profile-ava img{width:100%; height:100%; object-fit:cover}
+  .profile-username{font-size:12px; color:var(--muted); margin-bottom:14px}
+  .profile-username b{color:var(--ink)}
+  .stats{display:flex; gap:9px; margin-top:14px; flex-wrap:wrap}
   .stat{
-    flex:1; min-width:120px; background:var(--card2); border:1px solid var(--line);
-    border-radius:14px; padding:14px 16px; text-align:center;
+    flex:1; min-width:105px; background:var(--card2); border:1px solid var(--line);
+    border-radius:14px; padding:12px 14px; text-align:center;
   }
-  .stat b{display:block; font-size:22px; font-weight:800; color:var(--accent)}
-  .stat span{font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; font-weight:700}
+  .stat b{display:block; font-size:21px; font-weight:800; color:var(--accent)}
+  .stat span{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; font-weight:700}
 
+  .achievements{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:12px}
+  .ach{
+    background:var(--card2); border:1px solid var(--line); border-radius:14px;
+    padding:12px; display:flex; align-items:center; gap:10px; opacity:.45;
+    transition:.2s;
+  }
+  .ach.unlocked{opacity:1; border-color:rgba(var(--accent-glow),.45); background:rgba(var(--accent-glow),.08)}
+  .ach .ico{font-size:22px}
+  .ach b{display:block; font-size:12.5px}
+  .ach span{font-size:11px; color:var(--muted)}
+
+  .leaderboard{display:flex; flex-direction:column; gap:8px; margin-top:8px}
+  .lb-row{
+    display:flex; align-items:center; gap:12px; padding:11px 14px;
+    background:var(--card2); border:1px solid var(--line); border-radius:13px;
+    font-size:13.5px;
+  }
+  .lb-rank{width:26px; height:26px; border-radius:8px; display:grid; place-items:center;
+    font-weight:900; font-size:12.5px; background:rgba(var(--accent-glow),.16); color:var(--accent)}
+  .lb-name{flex:1; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .lb-val{font-weight:800; color:var(--accent)}
+
+  /* Лайтбокс */
+  .lightbox{
+    position:fixed; inset:0; z-index:900; display:flex; align-items:center; justify-content:center;
+    padding:18px; background:rgba(0,0,0,.86); backdrop-filter:blur(10px);
+    opacity:0; visibility:hidden; transition:.28s;
+  }
+  .lightbox.open{opacity:1; visibility:visible}
+  .lb-card{
+    width:100%; max-width:920px; max-height:92vh; overflow-y:auto;
+    background:var(--card); border:1px solid var(--line-strong); border-radius:22px;
+    backdrop-filter:blur(26px); -webkit-backdrop-filter:blur(26px);
+    animation:fadeUp .3s ease;
+  }
+  .lb-grid{display:grid; grid-template-columns:1.25fr .95fr}
+  @media(max-width:760px){ .lb-grid{grid-template-columns:1fr} }
+  .lb-image-wrap{background:#000; display:flex; align-items:center; justify-content:center; min-height:260px; max-height:520px; overflow:hidden}
+  .lb-image-wrap img{width:100%; height:100%; object-fit:contain; max-height:520px; display:block}
+  .lb-info{padding:18px; display:flex; flex-direction:column; gap:10px}
+  .lb-top{display:flex; align-items:flex-start; gap:10px}
+  .lb-top h3{margin:0; font-size:18px; font-weight:800; flex:1; line-height:1.3}
+  .lb-actions{display:flex; gap:7px; flex-wrap:wrap}
+  .lb-meta{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12.5px; color:var(--muted)}
+  .lb-extra{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .qr-box{background:#fff; padding:8px; border-radius:12px; display:inline-block}
+  .qr-box img{display:block; width:130px; height:130px}
+  .comments{margin-top:12px; border-top:1px solid var(--line); padding-top:12px}
+  .comments h4{margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted)}
+  .comment{
+    padding:9px 11px; border-radius:11px; background:var(--card2); border:1px solid var(--line);
+    margin-bottom:7px; font-size:13px;
+  }
+  .comment-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:3px}
+  .comment-author{font-weight:800}
+  .comment-time{font-size:11px; color:var(--dim)}
+  .comment-del{background:none; border:none; color:var(--dim); cursor:pointer; font-family:inherit; font-size:12px}
+  .comment-del:hover{color:#ef4444}
+  .comment-form{display:flex; gap:8px; margin-top:10px}
+  .comment-form input{flex:1}
+
+  /* Админка */
+  .admin-tabs{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px}
+  .admin-tabs button{
+    background:var(--card2); border:1px solid var(--line); color:var(--muted);
+    padding:8px 14px; border-radius:10px; cursor:pointer; font-family:inherit;
+    font-weight:700; font-size:13px;
+  }
+  .admin-tabs button.active{background:var(--accent); color:var(--accent-ink); border-color:transparent}
+  .admin-list{display:flex; flex-direction:column; gap:8px}
+  .admin-row{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    padding:11px 13px; background:var(--card2); border:1px solid var(--line); border-radius:12px;
+    font-size:13px;
+  }
+  .admin-row img{width:54px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--line)}
+  .admin-row .grow{flex:1; min-width:160px}
+
+  /* Авторизация */
   #authOverlay{
-    position:fixed; inset:0; z-index:500; display:grid; place-items:center;
-    padding:20px; background:rgba(0,0,0,.75);
+    position:fixed; inset:0; z-index:1200; display:grid; place-items:center;
+    padding:18px; background:var(--overlay);
     backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
   }
   .auth-card{
-    width:100%; max-width:420px;
-    background:var(--card); border:1px solid var(--line-strong);
-    border-radius:22px; padding:28px;
-    box-shadow:var(--card-shadow);
-    animation:fadeUp .3s ease;
+    width:100%; max-width:420px; background:var(--card);
+    border:1px solid var(--line-strong); border-radius:22px; padding:26px;
+    box-shadow:var(--card-shadow); animation:fadeUp .3s ease;
     backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
   }
   .auth-logo{
-    width:56px; height:56px; margin:0 auto 10px; border-radius:18px;
-    display:grid; place-items:center; font-size:28px; font-weight:900;
+    width:54px; height:54px; margin:0 auto 8px; border-radius:18px;
+    display:grid; place-items:center; font-size:27px; font-weight:900;
     background:linear-gradient(140deg, var(--accent), rgba(var(--accent-glow),.45));
     color:var(--accent-ink);
-    box-shadow:0 10px 30px -6px rgba(var(--accent-glow),.6);
   }
-  .auth-card h1{text-align:center; font-size:20px; margin:0 0 6px; font-weight:900}
-  .auth-sub{text-align:center; color:var(--muted); font-size:13px; margin:0 0 20px}
-  .auth-tabs{
-    display:flex; gap:4px; background:var(--card2); border:1px solid var(--line);
-    border-radius:12px; padding:4px; margin-bottom:16px;
-  }
+  .auth-card h1{text-align:center; font-size:20px; margin:0 0 5px; font-weight:900}
+  .auth-sub{text-align:center; color:var(--muted); font-size:13px; margin:0 0 18px}
+  .auth-tabs{display:flex; gap:4px; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:4px; margin-bottom:14px}
   .auth-tabs button{
-    flex:1; background:none; border:none; color:var(--muted);
-    padding:9px; border-radius:9px; cursor:pointer; font-family:inherit;
-    font-size:13.5px; font-weight:700; transition:.15s;
+    flex:1; background:none; border:none; color:var(--muted); padding:8px;
+    border-radius:9px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700;
   }
-  .auth-tabs button.active{ background:var(--accent); color:var(--accent-ink) }
-  .auth-form{ display:flex; flex-direction:column; gap:4px }
-  .auth-form label{ margin-top:10px }
-  .auth-error{ color:#ff8a8a; font-size:13px; min-height:18px; margin:6px 0 4px }
-  .auth-form .btn{ margin-top:8px; justify-content:center }
-  .auth-close{ display:block; margin:14px auto 0 }
+  .auth-tabs button.active{background:var(--accent); color:var(--accent-ink)}
+  .auth-form{display:flex; flex-direction:column; gap:3px}
+  .auth-form label{margin-top:9px}
+  .auth-error{color:#ff8a8a; font-size:13px; min-height:18px; margin:5px 0 3px}
+  .auth-form .btn{margin-top:8px; justify-content:center}
+  .auth-close{display:block; margin:12px auto 0}
 
   #toast{
-    position:fixed; left:50%; bottom:calc(100px + env(safe-area-inset-bottom));
-    transform:translate(-50%, 20px); z-index:600;
-    background:rgba(20,20,20,.95); border:1px solid var(--line-strong);
+    position:fixed; left:50%; bottom:calc(104px + env(safe-area-inset-bottom));
+    transform:translate(-50%, 20px); z-index:1500;
+    background:var(--card); border:1px solid var(--line-strong);
     color:var(--ink); padding:12px 20px; border-radius:13px; font-size:14px;
     font-weight:600; max-width:90vw; text-align:center;
     opacity:0; visibility:hidden; transition:.28s;
-    box-shadow:0 16px 44px -14px rgba(0,0,0,.9); backdrop-filter:blur(16px);
+    box-shadow:0 16px 44px -14px rgba(0,0,0,.75); backdrop-filter:blur(16px);
   }
   #toast.show{opacity:1; visibility:visible; transform:translate(-50%, 0)}
-  #toast.bad{border-color:#ef4444; color:#ffb4b4}
-  #toast.good{border-color:var(--accent); color:var(--ink)}
+  #toast.bad{border-color:#ef4444; color:#ff8a8a}
+  #toast.good{border-color:var(--accent)}
 
   @media(max-width:480px){
-    .bottom-nav button{padding:9px 16px; font-size:11px}
-    .wrap{padding:20px 14px 30px}
-    .card{padding:18px}
+    .bottom-nav button{padding:8px 13px; font-size:10px}
+    .wrap{padding:18px 12px 30px}
+    .card{padding:16px}
+    .lb-info{padding:14px}
   }
 </style>
 </head>
@@ -412,18 +543,16 @@
   <button class="skip-intro" id="skipIntro">пропустить →</button>
 </div>
 
-<!-- ОВЕРЛЕЙ ВХОДА / РЕГИСТРАЦИИ -->
+<!-- АВТОРИЗАЦИЯ -->
 <div id="authOverlay" hidden>
   <div class="auth-card">
     <div class="auth-logo">M</div>
     <h1>Mazuka</h1>
     <p class="auth-sub">Войди или создай аккаунт, чтобы выставлять работы</p>
-
     <div class="auth-tabs">
       <button data-tab="login" class="active">Вход</button>
       <button data-tab="register">Регистрация</button>
     </div>
-
     <form id="loginForm" class="auth-form">
       <label for="loginUser">Логин</label>
       <input type="text" id="loginUser" autocomplete="username" placeholder="например, anya_k">
@@ -432,7 +561,6 @@
       <div class="auth-error" id="loginError"></div>
       <button type="submit" class="btn primary">Войти</button>
     </form>
-
     <form id="registerForm" class="auth-form" hidden>
       <label for="regUser">Логин</label>
       <input type="text" id="regUser" autocomplete="username" placeholder="латиница, цифры, _ .">
@@ -443,7 +571,6 @@
       <div class="auth-error" id="regError"></div>
       <button type="submit" class="btn primary">Создать аккаунт</button>
     </form>
-
     <button class="btn ghost small auth-close" id="authClose">Закрыть</button>
   </div>
 </div>
@@ -457,23 +584,48 @@
         <h1>Mazuka</h1>
         <p>выставляй свои творческие работы</p>
       </div>
-      <div id="headerAuth"></div>
+      <div class="head-actions">
+        <button class="icon-btn" id="modeToggle" title="Светлая / тёмная тема">☀️</button>
+        <button class="icon-btn" id="notifBtn" title="Уведомления" hidden>
+          🔔<span class="badge-dot" id="notifCount" hidden>0</span>
+        </button>
+        <div id="headerAuth"></div>
+      </div>
     </header>
 
     <div id="setupWarn" class="setup-warn" hidden>
-      ⚠ <b>Supabase не настроен.</b> Проверь переменные <code>SUPABASE_URL</code> и
-      <code>SUPABASE_ANON_KEY</code> в начале скрипта.
+      ⚠ <b>Supabase не настроен.</b> Проверь переменные <code>SUPABASE_URL</code> и <code>SUPABASE_ANON_KEY</code>.
     </div>
 
     <div class="theme-strip" role="group" aria-label="Цвет сайта">
       <span class="lbl">Цвет</span>
-      <button data-accent="purple" style="--c:#a855f7" title="Фиолетовый"></button>
-      <button data-accent="red"    style="--c:#ef4444" title="Красный"></button>
-      <button data-accent="orange" style="--c:#f97316" title="Оранжевый"></button>
-      <button data-accent="green"  style="--c:#22c55e" title="Зелёный"></button>
-      <button data-accent="yellow" style="--c:#eab308" title="Жёлтый"></button>
-      <button data-accent="blue"   style="--c:#3b82f6" title="Синий"></button>
-      <button data-accent="cyan"   style="--c:#22d3ee" title="Голубой"></button>
+      <button class="dot-color" data-accent="purple" style="--c:#a855f7" title="Фиолетовый"></button>
+      <button class="dot-color" data-accent="red"    style="--c:#ef4444" title="Красный"></button>
+      <button class="dot-color" data-accent="orange" style="--c:#f97316" title="Оранжевый"></button>
+      <button class="dot-color" data-accent="green"  style="--c:#22c55e" title="Зелёный"></button>
+      <button class="dot-color" data-accent="yellow" style="--c:#eab308" title="Жёлтый"></button>
+      <button class="dot-color" data-accent="blue"   style="--c:#3b82f6" title="Синий"></button>
+      <button class="dot-color" data-accent="cyan"   style="--c:#22d3ee" title="Голубой"></button>
+    </div>
+
+    <!-- Конкурс + работа дня -->
+    <div class="banner-row">
+      <div class="banner">
+        <h3>🏆 Тема недели</h3>
+        <div class="big" id="themeOfWeek">Космос</div>
+        <div class="sub">Загрузи работу с тегом недели — лучшая попадёт в топ!</div>
+      </div>
+      <div class="banner" id="workOfDayBanner">
+        <h3>⭐ Работа дня</h3>
+        <div class="banner-cover" id="workOfDayCover" hidden>
+          <img id="workOfDayImg" alt="Работа дня">
+          <div>
+            <div class="big" id="workOfDayTitle">—</div>
+            <div class="sub" id="workOfDayMeta">—</div>
+          </div>
+        </div>
+        <div class="sub" id="workOfDayEmpty">Пока нет работ с лайками — поставь сердечко любимой!</div>
+      </div>
     </div>
 
     <!-- ЗАГРУЗКА -->
@@ -482,27 +634,23 @@
         <div class="dot"></div>
         <h2>Загрузить работу</h2>
       </div>
-
       <div id="uploadGuest" class="guest-block" hidden>
         <p>Войди в аккаунт, чтобы выставлять свои творческие работы</p>
         <button class="btn primary" data-open-auth>Войти</button>
       </div>
-
       <div id="uploadForm">
         <div class="drop" id="drop">
           <div class="drop-icon">🖼</div>
           <div class="drop-title">Выбери фото своей работы</div>
-          <div class="drop-sub">Разреши доступ к файлам галереи — и выбери изображение своей творческой работы</div>
+          <div class="drop-sub">Разреши доступ к файлам галереи — и выбери изображение творческой работы</div>
           <button class="btn primary" id="pickBtn" type="button">📂 Выбрать фото</button>
           <input type="file" id="fileInput" accept="image/*" hidden>
         </div>
-
         <form class="form" id="workForm" hidden>
           <div class="preview">
-            <img id="previewImg" alt="Предпросмотр работы">
-            <button type="button" class="rm" id="rmPhoto" title="Убрать фото">×</button>
+            <img id="previewImg" alt="Предпросмотр">
+            <button type="button" class="rm" id="rmPhoto" title="Убрать">×</button>
           </div>
-
           <div class="row">
             <div>
               <label for="fAuthor">1. Имя или псевдоним</label>
@@ -513,36 +661,71 @@
               <input type="date" id="fDate">
             </div>
           </div>
-
           <div class="row">
             <div>
               <label for="fSchool">3. Номер школы</label>
               <input type="text" id="fSchool" placeholder="Например, 12" inputmode="numeric" autocomplete="off">
             </div>
             <div>
-              <label for="fTitle">Название работы <span class="opt">(необязательно)</span></label>
-              <input type="text" id="fTitle" placeholder="Например, «Закат над рекой»" autocomplete="off">
+              <label for="fCategory">Категория</label>
+              <select id="fCategory">
+                <option>Живопись</option>
+                <option>Графика</option>
+                <option>Цифровое искусство</option>
+                <option>Фотография</option>
+                <option>Скульптура / крафт</option>
+                <option>Другое</option>
+              </select>
             </div>
           </div>
-
+          <div>
+            <label for="fTitle">Название работы <span class="opt">(необязательно)</span></label>
+            <input type="text" id="fTitle" placeholder="Например, «Закат над рекой»" autocomplete="off">
+          </div>
           <div class="form-actions">
             <button class="btn primary" type="submit" id="publishBtn">🚀 Опубликовать</button>
             <button class="btn ghost" type="button" id="cancelUpload">Отмена</button>
           </div>
-
           <div class="bot-note">🤖 Бот-модератор проверит подпись на сервере перед публикацией</div>
         </form>
       </div>
     </section>
 
     <!-- ГАЛЕРЕЯ -->
-    <div class="section-title">Галерея работ</div>
+    <div class="gallery-head">
+      <h2>Галерея работ</h2>
+    </div>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="🔍 Поиск по названию, автору или школе…">
+      </div>
+      <select id="filterCategory">
+        <option value="">Все категории</option>
+        <option>Живопись</option>
+        <option>Графика</option>
+        <option>Цифровое искусство</option>
+        <option>Фотография</option>
+        <option>Скульптура / крафт</option>
+        <option>Другое</option>
+      </select>
+      <select id="sortSelect">
+        <option value="new">Сначала новые</option>
+        <option value="old">Сначала старые</option>
+        <option value="popular">Популярные</option>
+        <option value="views">Просматриваемые</option>
+      </select>
+      <input type="text" id="filterSchool" placeholder="Школа №">
+      <div class="reset-wrap">
+        <button class="btn ghost small" id="favOnlyBtn" title="Только избранное">⭐ Избранное</button>
+      </div>
+    </div>
     <div class="gallery" id="gallery"></div>
   </div>
 
-  <nav class="bottom-nav" role="tablist">
-    <button data-panel="works" role="tab"><span>🖼</span>Мои работы</button>
-    <button data-panel="profile" role="tab"><span>👤</span>Профиль</button>
+  <nav class="bottom-nav">
+    <button data-panel="works"><span>🖼</span>Мои работы</button>
+    <button data-panel="top"><span>🏆</span>Топ</button>
+    <button data-panel="profile"><span>👤</span>Профиль</button>
   </nav>
 </div>
 
@@ -564,6 +747,21 @@
   </div>
 </div>
 
+<!-- РЕЙТИНГ -->
+<div class="sheet" id="sheetTop">
+  <div class="sheet-inner">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2>Рейтинг</h2>
+      <button class="sheet-close" data-close>×</button>
+    </div>
+    <div class="section-title">Топ школ (по работам и лайкам)</div>
+    <div class="leaderboard" id="topSchools"></div>
+    <div class="section-title" style="margin-top:22px">Топ авторов</div>
+    <div class="leaderboard" id="topAuthors"></div>
+  </div>
+</div>
+
 <!-- ПРОФИЛЬ -->
 <div class="sheet" id="sheetProfile">
   <div class="sheet-inner">
@@ -579,10 +777,18 @@
     </div>
 
     <div id="profileUser" hidden>
-      <div class="profile-ava" id="profileAva">?</div>
-      <div class="profile-username">Логин: <b id="profileUsername">—</b></div>
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap">
+        <div class="profile-ava" id="profileAva">?</div>
+        <div>
+          <div class="profile-username">Логин: <b id="profileUsername">—</b></div>
+          <div class="form-actions">
+            <button class="btn ghost small" type="button" id="pickAvaBtn">📷 Аватарка</button>
+            <input type="file" id="avaInput" accept="image/*" hidden>
+          </div>
+        </div>
+      </div>
 
-      <div class="form">
+      <div class="form" style="margin-top:16px">
         <div>
           <label for="pName">Имя</label>
           <input type="text" id="pName" placeholder="Как тебя зовут?" autocomplete="off">
@@ -593,18 +799,95 @@
         </div>
         <div class="form-actions">
           <button class="btn primary" type="button" id="saveProfile">💾 Сохранить</button>
+          <button class="btn ghost" type="button" id="exportWorksBtn">📦 Экспорт работ (ZIP)</button>
         </div>
         <div class="bot-note">🤖 Бот проверяет имя и описание на нецензурную лексику</div>
       </div>
 
       <div class="stats">
         <div class="stat"><b id="statWorks">0</b><span>работ</span></div>
+        <div class="stat"><b id="statLikes">0</b><span>лайков</span></div>
         <div class="stat"><b id="statSchools">0</b><span>школ</span></div>
-        <div class="stat"><b id="statDays">0</b><span>дней на портале</span></div>
+        <div class="stat"><b id="statDays">0</b><span>дней</span></div>
       </div>
 
+      <div class="section-title" style="margin-top:22px">Достижения</div>
+      <div class="achievements" id="achievements"></div>
+
       <div class="form-actions" style="margin-top:22px">
+        <button class="btn ghost" type="button" id="adminBtn" hidden>🛡 Админ-панель</button>
         <button class="btn ghost" type="button" id="logoutBtn">Выйти из аккаунта</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ПУБЛИЧНЫЙ ПРОФИЛЬ -->
+<div class="sheet" id="sheetPublicProfile">
+  <div class="sheet-inner">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2 id="pubProfileTitle">Профиль автора</h2>
+      <button class="sheet-close" data-close>×</button>
+    </div>
+    <div id="pubProfileBody"></div>
+  </div>
+</div>
+
+<!-- УВЕДОМЛЕНИЯ -->
+<div class="sheet" id="sheetNotifications">
+  <div class="sheet-inner">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2>Уведомления</h2>
+      <button class="btn ghost small" id="readAllNotifs">Прочитать все</button>
+      <button class="sheet-close" data-close>×</button>
+    </div>
+    <div id="notificationsList"></div>
+  </div>
+</div>
+
+<!-- АДМИНКА -->
+<div class="sheet" id="sheetAdmin">
+  <div class="sheet-inner">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2>🛡 Админ-панель</h2>
+      <button class="sheet-close" data-close>×</button>
+    </div>
+    <div class="admin-tabs">
+      <button data-atab="reports" class="active">Жалобы</button>
+      <button data-atab="works">Работы</button>
+      <button data-atab="users">Пользователи</button>
+      <button data-atab="settings">Настройки</button>
+    </div>
+    <div id="adminBody"></div>
+  </div>
+</div>
+
+<!-- ЛАЙТБОКС -->
+<div class="lightbox" id="lightbox">
+  <div class="lb-card">
+    <div class="lb-grid">
+      <div class="lb-image-wrap">
+        <img id="lbImg" alt="Работа">
+      </div>
+      <div class="lb-info">
+        <div class="lb-top">
+          <h3 id="lbTitle">—</h3>
+          <button class="sheet-close" id="lbClose">×</button>
+        </div>
+        <div class="lb-meta" id="lbMeta"></div>
+        <div class="lb-actions" id="lbActions"></div>
+        <div class="lb-extra" id="lbExtra"></div>
+        <div class="comments" id="lbComments">
+          <h4>Комментарии (<span id="lbCommentsCount">0</span>)</h4>
+          <div id="lbCommentsList"></div>
+          <form class="comment-form" id="commentForm" hidden>
+            <input type="text" id="commentInput" placeholder="Написать комментарий…" maxlength="300" autocomplete="off">
+            <button class="btn primary small" type="submit">Отправить</button>
+          </form>
+        </div>
       </div>
     </div>
   </div>
@@ -614,11 +897,10 @@
 
 <script>
 /* ============================================================
-   Настройки Supabase
+   НАСТРОЙКИ SUPABASE
    ============================================================ */
 const SUPABASE_URL = 'https://epodqgkppnwvuabfryks.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVwb2RxZ2twcG53dnVhYmZyeWtzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MDA3NjAsImV4cCI6MjExMzE3Njc2MH0.1XOKJIkYClzbEXWKAYeB1Zfnxjxh3XcYIU7M0pn1noo';
-/* ============================================================ */
 
 /* ============================================================
    УТИЛИТЫ
@@ -627,14 +909,20 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => (
   { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]
 ));
-
 function fmtDate(iso){
   if (!iso) return '';
-  const p = String(iso).split('-');
+  const p = String(iso).slice(0,10).split('-');
   if (p.length !== 3) return iso;
   return `${p[2]}.${p[1]}.${p[0]}`;
 }
-
+function timeAgo(ts){
+  const d = new Date(ts).getTime();
+  const diff = Math.floor((Date.now() - d) / 1000);
+  if (diff < 60) return 'только что';
+  if (diff < 3600) return Math.floor(diff/60) + ' мин назад';
+  if (diff < 86400) return Math.floor(diff/3600) + ' ч назад';
+  return Math.floor(diff/86400) + ' дн назад';
+}
 let toastTimer;
 function toast(msg, kind){
   const t = $('toast');
@@ -644,11 +932,42 @@ function toast(msg, kind){
   toastTimer = setTimeout(() => { t.className = ''; }, 3400);
 }
 
+/* Бот-модератор на клиенте (дублирует серверный триггер) */
+const EN_RE = /\b(fuck|fucking|shit|bitch|cunt|dick|pussy|whore|slut|asshole|nigger|faggot|bastard|porn|sex)\w*/i;
+const PREFIXES = ['за','на','по','вы','у','про','пере','объ','отъ','разъ','подъ','при','недо','до','взъ','изъ','въ','съ'];
+function ruBad(word){
+  if (!word) return false;
+  const w = word.toLowerCase();
+  if (/ху[йеёяию]/.test(w) || w.includes('хуйн')) return true;
+  if (w.includes('пизд')) return true;
+  if (w.includes('бляд') || w.includes('блят')) return true;
+  if (w === 'бля') return true;
+  if (/сук(а|и|у|ин)/.test(w)) return true;
+  if (w.startsWith('муд') && /[аио]/.test(w[3] || '')) return true;
+  if (w.includes('гандон') || w.includes('гондон')) return true;
+  if (w.includes('залуп')) return true;
+  if (w.includes('дроч')) return true;
+  if (w.includes('пидор') || w.includes('пидар') || w.includes('педик')) return true;
+  if (w.includes('тварь') || w.includes('мраз')) return true;
+  if (w.includes('херн') || w === 'хер') return true;
+  if (w.startsWith('еб') || w.startsWith('ёб')) return true;
+  for (const p of PREFIXES){
+    if (w.startsWith(p + 'еб') || w.startsWith(p + 'ёб')) return true;
+  }
+  return false;
+}
+function hasProfanity(text){
+  const t = String(text || '').toLowerCase();
+  if (!t.trim()) return false;
+  if (EN_RE.test(t)) return true;
+  const words = t.split(/[^а-яёa-z0-9]+/i).filter(Boolean);
+  return words.some(ruBad);
+}
+
 /* ============================================================
-   ПРОВЕРКА НАСТРОЙКИ
+   SUPABASE CLIENT
    ============================================================ */
 const SB_READY = !SUPABASE_URL.includes('ВСТАВЬ') && !SUPABASE_ANON_KEY.includes('ВСТАВЬ');
-
 let sb = null;
 if (SB_READY){
   const { createClient } = window.supabase;
@@ -675,9 +994,10 @@ introTimer = setTimeout(endIntro, INTRO_MS - 500);
 $('skipIntro').addEventListener('click', endIntro);
 
 /* ============================================================
-   ЦВЕТОВЫЕ ТЕМЫ
+   ТЕМЫ: ЦВЕТ + СВЕТЛАЯ/ТЁМНАЯ
    ============================================================ */
 const ACCENT_KEY = 'mazuka_accent_v1';
+const MODE_KEY = 'mazuka_mode_v1';
 const THEME_COLORS = {
   purple:'#a855f7', red:'#ef4444', orange:'#f97316', green:'#22c55e',
   yellow:'#eab308', blue:'#3b82f6', cyan:'#22d3ee'
@@ -686,74 +1006,93 @@ function setAccent(a){
   if (!THEME_COLORS[a]) a = 'purple';
   document.documentElement.setAttribute('data-accent', a);
   try { localStorage.setItem(ACCENT_KEY, a); } catch(e){}
-  document.querySelectorAll('.theme-strip button').forEach(b => {
+  document.querySelectorAll('.theme-strip .dot-color').forEach(b => {
     b.classList.toggle('active', b.dataset.accent === a);
   });
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', THEME_COLORS[a]);
 }
-document.querySelectorAll('.theme-strip button').forEach(b => {
+function setMode(m){
+  if (m !== 'light') m = 'dark';
+  document.documentElement.setAttribute('data-mode', m);
+  try { localStorage.setItem(MODE_KEY, m); } catch(e){}
+  $('modeToggle').textContent = m === 'light' ? '🌙' : '☀️';
+}
+document.querySelectorAll('.theme-strip .dot-color').forEach(b => {
   b.addEventListener('click', () => setAccent(b.dataset.accent));
 });
-(function initAccent(){
-  let a = 'purple';
-  try { a = localStorage.getItem(ACCENT_KEY) || 'purple'; } catch(e){}
+$('modeToggle').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-mode') || 'dark';
+  setMode(cur === 'dark' ? 'light' : 'dark');
+});
+(function initThemes(){
+  let a = 'purple', m = 'dark';
+  try {
+    a = localStorage.getItem(ACCENT_KEY) || 'purple';
+    m = localStorage.getItem(MODE_KEY) || 'dark';
+  } catch(e){}
   setAccent(a);
+  setMode(m);
+})();
+
+/* PWA manifest */
+(function addManifest(){
+  try {
+    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#a855f7"/><text x="50" y="68" text-anchor="middle" font-family="Arial" font-weight="900" font-size="48" fill="#fff">M</text></svg>`;
+    const manifest = {
+      name: 'Mazuka — портал творческих работ',
+      short_name: 'Mazuka',
+      start_url: '.',
+      display: 'standalone',
+      background_color: '#050505',
+      theme_color: '#a855f7',
+      icons: [{ src: 'data:image/svg+xml,' + encodeURIComponent(iconSvg), sizes: 'any', type: 'image/svg+xml' }]
+    };
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(link);
+  } catch(e){}
 })();
 
 /* ============================================================
    СОСТОЯНИЕ
    ============================================================ */
 let currentUser = null;
+let myProfile = null;
 let allWorks = [];
 let myWorks = [];
-
-function userLogin(user){
-  if (!user) return '';
-  const email = user.email || '';
-  return email.split('@')[0];
-}
-function userDisplayName(user){
-  if (!user) return '';
-  return (user.user_metadata && user.user_metadata.displayName) || userLogin(user) || 'Пользователь';
-}
-function userAbout(user){
-  if (!user) return '';
-  return (user.user_metadata && user.user_metadata.about) || '';
-}
+let profilesMap = {};
+let likedSet = new Set();
+let favSet = new Set();
+let notifications = [];
+let appSettings = {};
+let currentFilter = { search: '', category: '', school: '', sort: 'new', favOnly: false };
+let currentLightboxWorkId = null;
+let loading = true;
 
 /* ============================================================
-   АВТОРИЗАЦИЯ (Supabase)
+   ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ
    ============================================================ */
 function usernameToEmail(u){
   return u.toLowerCase().replace(/[^a-z0-9_.]/g, '') + '@mazuka.local';
 }
-
-async function doRegister(username, password, displayName){
-  const email = usernameToEmail(username);
-  const { data, error } = await sb.auth.signUp({
-    email,
-    password,
-    options: { data: { displayName: displayName || username } }
-  });
-  if (error) throw error;
-  return data;
+function profileLogin(p){
+  if (!p) return '';
+  return p.username || (p.email ? p.email.split('@')[0] : '');
+}
+function profileName(p){
+  if (!p) return '';
+  return p.display_name || profileLogin(p) || 'Пользователь';
+}
+function currentAuthorName(){
+  return profileName(myProfile) || (currentUser ? usernameToEmail(currentUser.email).split('@')[0] : '');
 }
 
-async function doLogin(username, password){
-  const email = usernameToEmail(username);
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) throw error;
-  return data;
-}
-
-async function doLogout(){
-  await sb.auth.signOut();
-}
-
-/* ---------- UI авторизации ---------- */
+/* ============================================================
+   АВТОРИЗАЦИЯ
+   ============================================================ */
 let authTab = 'login';
-
 function openAuth(tab){
   authTab = tab || authTab || 'login';
   $('authOverlay').hidden = false;
@@ -774,7 +1113,6 @@ function switchAuthTab(tab){
   $('loginError').textContent = '';
   $('regError').textContent = '';
 }
-
 document.querySelectorAll('.auth-tabs button').forEach(b => {
   b.addEventListener('click', () => switchAuthTab(b.dataset.tab));
 });
@@ -789,7 +1127,6 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-open-auth]')) openAuth('login');
 });
 
-/* ---------- вход ---------- */
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   $('loginError').textContent = '';
@@ -799,7 +1136,9 @@ $('loginForm').addEventListener('submit', async e => {
   if (!username || !password){ $('loginError').textContent = 'Заполни логин и пароль'; return; }
   btn.disabled = true; btn.textContent = 'Вхожу…';
   try {
-    await doLogin(username, password);
+    const email = usernameToEmail(username);
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
     $('loginForm').reset();
     closeAuth();
     toast('✓ Добро пожаловать!', 'good');
@@ -810,7 +1149,6 @@ $('loginForm').addEventListener('submit', async e => {
   }
 });
 
-/* ---------- регистрация ---------- */
 $('registerForm').addEventListener('submit', async e => {
   e.preventDefault();
   $('regError').textContent = '';
@@ -818,19 +1156,26 @@ $('registerForm').addEventListener('submit', async e => {
   const password = $('regPass').value;
   const displayName = $('regName').value.trim();
   const btn = e.target.querySelector('button[type="submit"]');
-
   if (!/^[a-z0-9_.]+$/i.test(username) || username.length < 3){
     $('regError').textContent = 'Логин: 3+ символа, только латиница, цифры, _ и .';
     return;
   }
   if (password.length < 6){
-    $('regError').textContent = 'Пароль должен быть не короче 6 символов';
+    $('regError').textContent = 'Пароль не короче 6 символов';
     return;
   }
-
+  if (displayName && hasProfanity(displayName)){
+    $('regError').textContent = '🤖 Бот-модератор: нецензурная лексика в имени';
+    return;
+  }
   btn.disabled = true; btn.textContent = 'Создаю…';
   try {
-    await doRegister(username, password, displayName);
+    const email = usernameToEmail(username);
+    const { error } = await sb.auth.signUp({
+      email, password,
+      options: { data: { displayName: displayName || username, about: '' } }
+    });
+    if (error) throw error;
     $('registerForm').reset();
     closeAuth();
     toast('✓ Аккаунт создан!', 'good');
@@ -841,10 +1186,9 @@ $('registerForm').addEventListener('submit', async e => {
   }
 });
 
-/* ---------- выход ---------- */
 $('logoutBtn').addEventListener('click', async () => {
   if (!confirm('Выйти из аккаунта?')) return;
-  await doLogout();
+  await sb.auth.signOut();
   closeSheets();
   toast('Ты вышел из аккаунта', 'good');
 });
@@ -852,51 +1196,95 @@ $('logoutBtn').addEventListener('click', async () => {
 /* ============================================================
    ЗАГРУЗКА ДАННЫХ
    ============================================================ */
-async function loadWorks(){
-  if (!SB_READY){ renderGallery(); return; }
-  const { data, error } = await sb
-    .from('works')
-    .select('*')
-    .order('created_at', { ascending: false });
-  if (error){
-    console.warn('loadWorks:', error);
-    allWorks = [];
+async function loadProfile(){
+  if (!currentUser){ myProfile = null; return; }
+  const { data, error } = await sb.from('profiles').select('*').eq('id', currentUser.id).maybeSingle();
+  if (error){ console.warn('profile:', error); myProfile = null; return; }
+  if (!data){
+    const username = currentUser.email.split('@')[0];
+    const dn = currentUser.user_metadata?.displayName || username;
+    const ins = await sb.from('profiles').insert({
+      id: currentUser.id, username, display_name: dn, about: currentUser.user_metadata?.about || ''
+    }).select().single();
+    myProfile = ins.data || null;
   } else {
-    allWorks = data || [];
+    myProfile = data;
   }
+}
+
+async function loadWorks(){
+  loading = true;
+  renderSkeletons();
+  const { data, error } = await sb.from('works').select('*').eq('is_hidden', false).order('created_at', { ascending: false });
+  if (error){ console.warn(error); allWorks = []; }
+  else allWorks = data || [];
+  loading = false;
+  await loadProfilesForWorks();
   renderGallery();
+  renderBanners();
+  renderLeaderboard();
+}
+
+async function loadProfilesForWorks(){
+  const ids = [...new Set(allWorks.map(w => w.user_id))];
+  if (!ids.length){ profilesMap = {}; return; }
+  const { data } = await sb.from('profiles').select('*').in('id', ids);
+  profilesMap = {};
+  (data || []).forEach(p => { profilesMap[p.id] = p; });
 }
 
 async function loadMyWorks(){
-  if (!SB_READY || !currentUser){ myWorks = []; renderMyWorks(); renderStats(); return; }
-  const { data, error } = await sb
-    .from('works')
-    .select('*')
-    .eq('user_id', currentUser.id)
-    .order('created_at', { ascending: false });
-  if (error){
-    console.warn('loadMyWorks:', error);
-    myWorks = [];
-  } else {
-    myWorks = data || [];
-  }
+  if (!currentUser){ myWorks = []; renderMyWorks(); renderStats(); return; }
+  const { data, error } = await sb.from('works').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+  myWorks = error ? [] : (data || []);
   renderMyWorks();
   renderStats();
+  renderAchievements();
+}
+
+async function loadInteractions(){
+  if (!currentUser){ likedSet = new Set(); favSet = new Set(); return; }
+  const [likesRes, favRes] = await Promise.all([
+    sb.from('likes').select('work_id').eq('user_id', currentUser.id),
+    sb.from('favorites').select('work_id').eq('user_id', currentUser.id)
+  ]);
+  likedSet = new Set((likesRes.data || []).map(x => x.work_id));
+  favSet = new Set((favRes.data || []).map(x => x.work_id));
+}
+
+async function loadNotifications(){
+  if (!currentUser){ notifications = []; renderNotifications(); return; }
+  const { data } = await sb.from('notifications')
+    .select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(30);
+  notifications = data || [];
+  renderNotifications();
+}
+
+async function loadSettings(){
+  const { data } = await sb.from('app_settings').select('*');
+  appSettings = {};
+  (data || []).forEach(x => { appSettings[x.key] = x.value; });
+  $('themeOfWeek').textContent = appSettings.theme_of_week || 'Космос';
 }
 
 /* ============================================================
-   ОТРИСОВКА СОСТОЯНИЯ АВТОРИЗАЦИИ
+   СОСТОЯНИЕ АВТОРИЗАЦИИ
    ============================================================ */
 function renderAuthState(){
   const ha = $('headerAuth');
   if (currentUser){
-    const name = userDisplayName(currentUser);
+    const name = profileName(myProfile);
     const initial = name ? name[0].toUpperCase() : '?';
-    ha.innerHTML = `<button class="user-chip" id="headerUserBtn" title="${esc(name)}">${esc(initial)}</button>`;
+    const ava = myProfile?.avatar_url;
+    ha.innerHTML = `<button class="user-chip" id="headerUserBtn" title="${esc(name)}">
+      ${ava ? `<img src="${esc(ava)}" alt="">` : esc(initial)}
+    </button>`;
     $('headerUserBtn').addEventListener('click', () => openSheet('sheetProfile'));
+    $('notifBtn').hidden = false;
   } else {
     ha.innerHTML = `<button class="btn primary small" id="headerLoginBtn">Войти</button>`;
     $('headerLoginBtn').addEventListener('click', () => openAuth('login'));
+    $('notifBtn').hidden = true;
   }
   $('uploadGuest').hidden = !!currentUser;
   $('uploadForm').hidden = !currentUser;
@@ -905,13 +1293,14 @@ function renderAuthState(){
   $('profileGuest').hidden = !!currentUser;
   $('profileUser').hidden = !currentUser;
   if (currentUser) fillProfile();
+  const isAdmin = myProfile?.role === 'admin';
+  $('adminBtn').hidden = !isAdmin;
 }
 
 /* ============================================================
    ФАЙЛЫ + СЖАТИЕ
    ============================================================ */
 let pendingImage = null;
-
 function readAsDataURL(file){
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
@@ -920,20 +1309,17 @@ function readAsDataURL(file){
     fr.readAsDataURL(file);
   });
 }
-
 function compressImage(dataUrl, maxSide = 1400, quality = 0.82){
   return new Promise(resolve => {
     const img = new Image();
     img.onload = () => {
       let w = img.width, h = img.height;
       const scale = Math.min(1, maxSide / Math.max(w, h));
-      w = Math.round(w * scale);
-      h = Math.round(h * scale);
+      w = Math.round(w * scale); h = Math.round(h * scale);
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
       resolve(c.toDataURL('image/jpeg', quality));
     };
@@ -941,43 +1327,30 @@ function compressImage(dataUrl, maxSide = 1400, quality = 0.82){
     img.src = dataUrl;
   });
 }
-
 function dataURLtoBlob(dataUrl){
   const parts = dataUrl.split(',');
   const mime = parts[0].match(/:(.*?);/)[1];
-  const b64 = parts[1];
-  const binary = atob(b64);
+  const binary = atob(parts[1]);
   const arr = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
   return new Blob([arr], { type: mime });
 }
-
 async function handleFile(file){
   if (!file) return;
-  if (!file.type || !file.type.startsWith('image/')){
-    toast('Это не изображение — выбери картинку', 'bad');
-    return;
-  }
-  if (file.size > 12 * 1024 * 1024){
-    toast('Файл слишком большой (максимум 12 МБ)', 'bad');
-    return;
-  }
+  if (!file.type || !file.type.startsWith('image/')){ toast('Это не изображение', 'bad'); return; }
+  if (file.size > 12 * 1024 * 1024){ toast('Файл больше 12 МБ', 'bad'); return; }
   try {
     const raw = await readAsDataURL(file);
     pendingImage = await compressImage(raw);
     showForm();
-  } catch(e){
-    toast('Не удалось прочитать файл', 'bad');
-  }
+  } catch(e){ toast('Не удалось прочитать файл', 'bad'); }
 }
-
 $('pickBtn').addEventListener('click', () => $('fileInput').click());
 $('fileInput').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
   handleFile(f);
   e.target.value = '';
 });
-
 const dropZone = $('drop');
 ['dragenter','dragover'].forEach(ev => {
   dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('drag'); });
@@ -991,18 +1364,14 @@ dropZone.addEventListener('drop', e => {
 });
 
 /* ============================================================
-   ФОРМА
+   ФОРМА ЗАГРУЗКИ
    ============================================================ */
 function showForm(){
   $('drop').hidden = true;
   $('workForm').hidden = false;
   $('previewImg').src = pendingImage;
-  if (!$('fAuthor').value && currentUser){
-    $('fAuthor').value = userDisplayName(currentUser);
-  }
-  if (!$('fDate').value){
-    $('fDate').value = new Date().toISOString().slice(0, 10);
-  }
+  if (!$('fAuthor').value && currentUser) $('fAuthor').value = currentAuthorName();
+  if (!$('fDate').value) $('fDate').value = new Date().toISOString().slice(0, 10);
   clearErrors();
   $('fAuthor').focus();
 }
@@ -1014,35 +1383,32 @@ function resetForm(){
   $('workForm').hidden = true;
   $('drop').hidden = false;
   $('previewImg').src = '';
-  $('fAuthor').value = '';
-  $('fDate').value = '';
-  $('fSchool').value = '';
-  $('fTitle').value = '';
+  ['fAuthor','fDate','fSchool','fTitle'].forEach(id => $(id).value = '');
+  $('fCategory').value = 'Живопись';
   $('fileInput').value = '';
   clearErrors();
 }
 $('rmPhoto').addEventListener('click', resetForm);
 $('cancelUpload').addEventListener('click', resetForm);
 
-/* ============================================================
-   ПУБЛИКАЦИЯ
-   ============================================================ */
 $('workForm').addEventListener('submit', async e => {
   e.preventDefault();
   clearErrors();
-
   if (!currentUser){ openAuth('login'); return; }
-  if (!SB_READY){ toast('Supabase не настроен', 'bad'); return; }
-
   const author = $('fAuthor').value.trim();
   const date   = $('fDate').value;
   const school = $('fSchool').value.trim();
+  const category = $('fCategory').value;
   const title  = $('fTitle').value.trim();
 
-  if (!pendingImage){ toast('Сначала выбери фото работы', 'bad'); return; }
-  if (!author){ $('fAuthor').classList.add('err'); toast('Укажи имя или псевдоним', 'bad'); return; }
-  if (!date){   $('fDate').classList.add('err');   toast('Укажи дату выставления', 'bad'); return; }
+  if (!pendingImage){ toast('Сначала выбери фото', 'bad'); return; }
+  if (!author){ $('fAuthor').classList.add('err'); toast('Укажи имя', 'bad'); return; }
+  if (!date){ $('fDate').classList.add('err'); toast('Укажи дату', 'bad'); return; }
   if (!school){ $('fSchool').classList.add('err'); toast('Укажи номер школы', 'bad'); return; }
+  if (hasProfanity(author) || hasProfanity(school) || hasProfanity(title) || hasProfanity(category)){
+    toast('🤖 Бот-модератор: нецензурная лексика в подписи', 'bad');
+    return;
+  }
 
   const btn = $('publishBtn');
   btn.disabled = true;
@@ -1051,21 +1417,15 @@ $('workForm').addEventListener('submit', async e => {
   try {
     const blob = dataURLtoBlob(pendingImage);
     const path = `${currentUser.id}/${crypto.randomUUID()}.jpg`;
-    const up = await sb.storage.from('works').upload(path, blob, {
-      contentType: 'image/jpeg',
-      upsert: false
-    });
+    const up = await sb.storage.from('works').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
     if (up.error) throw up.error;
-
     const { data: pub } = sb.storage.from('works').getPublicUrl(path);
     const imageUrl = pub.publicUrl;
 
-    btn.textContent = '🤖 Бот проверяет…';
+    btn.textContent = '🤖 Публикую…';
     const ins = await sb.from('works').insert({
       user_id: currentUser.id,
-      author,
-      school,
-      date,
+      author, school, date, category,
       title: title || null,
       image_url: imageUrl
     }).select().single();
@@ -1073,20 +1433,14 @@ $('workForm').addEventListener('submit', async e => {
       try { await sb.storage.from('works').remove([path]); } catch(_){}
       throw ins.error;
     }
-
     resetForm();
     await Promise.all([loadWorks(), loadMyWorks()]);
-    toast('✓ Работа выставлена в галерее Mazuka!', 'good');
-    const g = $('gallery');
-    if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('✓ Работа выставлена!', 'good');
+    $('gallery').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch(err){
     console.error(err);
-    const msg = err.message || err.error_description || 'Ошибка публикации';
-    if (/нецензур/i.test(msg)){
-      toast(msg, 'bad');
-    } else {
-      toast('Не удалось: ' + msg, 'bad');
-    }
+    const msg = err.message || err.error_description || 'Ошибка';
+    toast((/нецензур/i.test(msg) ? msg : 'Не удалось: ' + msg), 'bad');
   } finally {
     btn.disabled = false;
     btn.textContent = '🚀 Опубликовать';
@@ -1094,25 +1448,69 @@ $('workForm').addEventListener('submit', async e => {
 });
 
 /* ============================================================
-   РЕНДЕР ГАЛЕРЕИ
+   ГАЛЕРЕЯ + ФИЛЬТРЫ
    ============================================================ */
+function renderSkeletons(){
+  const el = $('gallery');
+  el.innerHTML = Array.from({length: 6}).map(() => `
+    <div class="skeleton">
+      <div class="sk-img"></div>
+      <div class="sk-line"></div>
+      <div class="sk-line short"></div>
+    </div>`).join('');
+}
+
+function filteredWorks(){
+  let list = allWorks.slice();
+  const f = currentFilter;
+  if (f.favOnly) list = list.filter(w => favSet.has(w.id));
+  if (f.category) list = list.filter(w => (w.category || 'Другое') === f.category);
+  if (f.school.trim()) list = list.filter(w => String(w.school || '').toLowerCase().includes(f.school.trim().toLowerCase()));
+  if (f.search.trim()){
+    const q = f.search.trim().toLowerCase();
+    list = list.filter(w => {
+      const p = profilesMap[w.user_id];
+      return (w.title || '').toLowerCase().includes(q)
+        || (w.author || '').toLowerCase().includes(q)
+        || (w.school || '').toLowerCase().includes(q)
+        || profileName(p).toLowerCase().includes(q);
+    });
+  }
+  if (f.sort === 'popular') list.sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
+  else if (f.sort === 'views') list.sort((a, b) => (b.views || 0) - (a.views || 0));
+  else if (f.sort === 'old') list.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  else list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  return list;
+}
+
 function workCard(w, opts){
   opts = opts || {};
   const mine = currentUser && w.user_id === currentUser.id;
+  const liked = likedSet.has(w.id);
+  const faved = favSet.has(w.id);
+  const p = profilesMap[w.user_id];
+  const authorProfileName = profileName(p) || w.author || 'Аноним';
   return `<article class="work">
-    <div class="work-img">
+    <div class="work-img" data-open-work="${esc(w.id)}">
       <img src="${esc(w.image_url)}" alt="${esc(w.title || 'Творческая работа')}" loading="lazy">
       ${mine ? '<span class="badge mine">моя</span>' : ''}
+      <span class="badge cat">${esc(w.category || 'Другое')}</span>
     </div>
     <div class="work-body">
-      ${w.title ? `<h3 class="work-title">${esc(w.title)}</h3>` : ''}
+      <h3 class="work-title">${esc(w.title || 'Без названия')}</h3>
       <div class="work-meta">
-        <span>👤 ${esc(w.author || 'Аноним')}</span>
-        <span>🏫 школа №${esc(w.school || '—')}</span>
+        <button class="work-author" data-public-profile="${esc(w.user_id)}">👤 ${esc(authorProfileName)}</button>
+        <span>🏫 №${esc(w.school || '—')}</span>
+      </div>
+      <div class="work-stats">
+        <button class="mini-btn ${liked ? 'liked' : ''}" data-like="${esc(w.id)}">❤ ${w.likes_count || 0}</button>
+        <button class="mini-btn ${faved ? 'faved' : ''}" data-fav="${esc(w.id)}">⭐</button>
+        <span>👁 ${w.views || 0}</span>
+        <span>💬 ${w.comments_count || 0}</span>
       </div>
       <div class="work-foot">
         <span>📅 ${esc(fmtDate(w.date))}</span>
-        ${opts.deletable ? `<button class="del" data-id="${esc(w.id)}">удалить</button>` : ''}
+        ${opts.deletable || (mine && opts.showDelete) ? `<button class="del" data-id="${esc(w.id)}">удалить</button>` : ''}
       </div>
     </div>
   </article>`;
@@ -1120,20 +1518,19 @@ function workCard(w, opts){
 
 function renderGallery(){
   const el = $('gallery');
-  if (!el) return;
-  if (!allWorks.length){
+  const list = filteredWorks();
+  if (!list.length){
     el.innerHTML = `<div class="empty">
       <span class="ico">🎨</span>
-      Пока нет работ. Загрузи свою — и она появится здесь!
+      Ничего не найдено. Измени фильтры или загрузи свою работу!
     </div>`;
     return;
   }
-  el.innerHTML = allWorks.map(w => workCard(w)).join('');
+  el.innerHTML = list.map(w => workCard(w)).join('');
 }
 
 function renderMyWorks(){
   const el = $('myWorks');
-  if (!el) return;
   if (!currentUser){ el.innerHTML = ''; return; }
   if (!myWorks.length){
     el.innerHTML = `<div class="empty">
@@ -1145,9 +1542,476 @@ function renderMyWorks(){
   el.innerHTML = myWorks.map(w => workCard(w, { deletable: true })).join('');
 }
 
+/* Фильтры */
+$('searchInput').addEventListener('input', e => { currentFilter.search = e.target.value; renderGallery(); });
+$('filterCategory').addEventListener('change', e => { currentFilter.category = e.target.value; renderGallery(); });
+$('sortSelect').addEventListener('change', e => { currentFilter.sort = e.target.value; renderGallery(); });
+$('filterSchool').addEventListener('input', e => { currentFilter.school = e.target.value; renderGallery(); });
+$('favOnlyBtn').addEventListener('click', () => {
+  if (!currentUser){ openAuth('login'); return; }
+  currentFilter.favOnly = !currentFilter.favOnly;
+  $('favOnlyBtn').classList.toggle('active', currentFilter.favOnly);
+  renderGallery();
+});
+
+/* ============================================================
+   БАННЕРЫ: ТЕМА НЕДЕЛИ + РАБОТА ДНЯ
+   ============================================================ */
+function renderBanners(){
+  const sorted = allWorks.slice().sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
+  const top = sorted[0];
+  if (!top || !top.likes_count){
+    $('workOfDayCover').hidden = true;
+    $('workOfDayEmpty').hidden = false;
+  } else {
+    $('workOfDayCover').hidden = false;
+    $('workOfDayEmpty').hidden = true;
+    $('workOfDayImg').src = top.image_url;
+    $('workOfDayTitle').textContent = top.title || 'Без названия';
+    $('workOfDayMeta').textContent = `${top.author || 'Аноним'} · ❤ ${top.likes_count || 0}`;
+    $('workOfDayCover').onclick = () => openLightbox(top.id);
+  }
+}
+
+/* ============================================================
+   РЕЙТИНГ
+   ============================================================ */
+function renderLeaderboard(){
+  const schoolStats = {};
+  allWorks.forEach(w => {
+    const s = String(w.school || '').trim();
+    if (!s) return;
+    if (!schoolStats[s]) schoolStats[s] = { works: 0, likes: 0 };
+    schoolStats[s].works++;
+    schoolStats[s].likes += (w.likes_count || 0);
+  });
+  const schools = Object.entries(schoolStats).sort((a, b) =>
+    (b[1].works * 3 + b[1].likes) - (a[1].works * 3 + a[1].likes)
+  );
+  $('topSchools').innerHTML = schools.length ? schools.slice(0, 15).map(([s, st], i) => `
+    <div class="lb-row">
+      <span class="lb-rank">${i + 1}</span>
+      <span class="lb-name">Школа №${esc(s)}</span>
+      <span class="lb-val">${st.works} 🖼 · ${st.likes} ❤</span>
+    </div>`).join('') : '<div class="empty">Пока нет данных</div>';
+
+  const authorStats = {};
+  allWorks.forEach(w => {
+    if (!authorStats[w.user_id]) authorStats[w.user_id] = { likes: 0, works: 0 };
+    authorStats[w.user_id].likes += (w.likes_count || 0);
+    authorStats[w.user_id].works++;
+  });
+  const authors = Object.entries(authorStats).sort((a, b) =>
+    (b[1].likes * 2 + b[1].works) - (a[1].likes * 2 + a[1].works)
+  );
+  $('topAuthors').innerHTML = authors.length ? authors.slice(0, 15).map(([uid, st], i) => {
+    const p = profilesMap[uid];
+    const name = profileName(p) || 'Автор';
+    const ava = p?.avatar_url;
+    return `<div class="lb-row">
+      <span class="lb-rank">${i + 1}</span>
+      <span class="lb-name">${ava ? `<img src="${esc(ava)}" style="width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">` : '👤 '}${esc(name)}</span>
+      <span class="lb-val">${st.works} 🖼 · ${st.likes} ❤</span>
+    </div>`;
+  }).join('') : '<div class="empty">Пока нет данных</div>';
+}
+
+/* ============================================================
+   ЛАЙКИ / ИЗБРАННОЕ / ПРОСМОТРЫ
+   ============================================================ */
+async function toggleLike(workId){
+  if (!currentUser){ openAuth('login'); return; }
+  const liked = likedSet.has(workId);
+  const w = allWorks.find(x => x.id === workId);
+  if (!w) return;
+  if (liked){
+    likedSet.delete(workId);
+    w.likes_count = Math.max(0, (w.likes_count || 0) - 1);
+    await sb.from('likes').delete().eq('work_id', workId).eq('user_id', currentUser.id);
+  } else {
+    likedSet.add(workId);
+    w.likes_count = (w.likes_count || 0) + 1;
+    const { error } = await sb.from('likes').insert({ work_id: workId, user_id: currentUser.id });
+    if (error){ likedSet.delete(workId); w.likes_count = Math.max(0, w.likes_count - 1); toast('Не удалось лайкнуть', 'bad'); }
+  }
+  renderGallery();
+  renderMyWorks();
+  renderBanners();
+  if (currentLightboxWorkId === workId) refreshLightboxStats();
+}
+
+async function toggleFav(workId){
+  if (!currentUser){ openAuth('login'); return; }
+  const faved = favSet.has(workId);
+  if (faved){
+    favSet.delete(workId);
+    await sb.from('favorites').delete().eq('work_id', workId).eq('user_id', currentUser.id);
+  } else {
+    favSet.add(workId);
+    const { error } = await sb.from('favorites').insert({ work_id: workId, user_id: currentUser.id });
+    if (error){ favSet.delete(workId); toast('Не удалось добавить в избранное', 'bad'); }
+  }
+  renderGallery();
+  renderMyWorks();
+  if (currentLightboxWorkId === workId) refreshLightboxStats();
+}
+
+document.addEventListener('click', async e => {
+  const likeBtn = e.target.closest('[data-like]');
+  if (likeBtn){ e.stopPropagation(); toggleLike(likeBtn.dataset.like); return; }
+  const favBtn = e.target.closest('[data-fav]');
+  if (favBtn){ e.stopPropagation(); toggleFav(favBtn.dataset.fav); return; }
+  const openWork = e.target.closest('[data-open-work]');
+  if (openWork){ openLightbox(openWork.dataset.openWork); return; }
+  const pubProf = e.target.closest('[data-public-profile]');
+  if (pubProf){ e.stopPropagation(); openPublicProfile(pubProf.dataset.publicProfile); return; }
+  const delBtn = e.target.closest('.del');
+  if (delBtn){
+    e.stopPropagation();
+    const id = delBtn.dataset.id;
+    if (!confirm('Удалить работу из галереи?')) return;
+    const w = myWorks.find(x => x.id === id);
+    const { error } = await sb.from('works').delete().eq('id', id);
+    if (error){ toast('Не удалось удалить', 'bad'); return; }
+    if (w?.image_url){
+      const idx = w.image_url.indexOf('/works/');
+      if (idx >= 0) try { await sb.storage.from('works').remove([w.image_url.slice(idx + 7)]); } catch(_){}
+    }
+    await Promise.all([loadWorks(), loadMyWorks()]);
+    toast('Работа удалена', 'good');
+  }
+});
+
+/* ============================================================
+   ЛАЙТБОКС + КОММЕНТАРИИ + QR + ЖАЛОБА
+   ============================================================ */
+function openLightbox(workId){
+  const w = allWorks.find(x => x.id === workId);
+  if (!w) return;
+  currentLightboxWorkId = workId;
+  $('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  $('lbImg').src = w.image_url;
+  $('lbTitle').textContent = w.title || 'Без названия';
+
+  const p = profilesMap[w.user_id];
+  const author = profileName(p) || w.author || 'Аноним';
+  $('lbMeta').innerHTML = `
+    <span>👤 ${esc(author)}</span>
+    <span>🏫 школа №${esc(w.school || '—')}</span>
+    <span>📅 ${esc(fmtDate(w.date))}</span>
+    <span>🏷 ${esc(w.category || 'Другое')}</span>
+    <span>👁 <span id="lbViews">${w.views || 0}</span></span>
+  `;
+  refreshLightboxStats();
+  renderLightboxComments(w);
+  loadComments(workId);
+
+  // Инкремент просмотра (1 раз за сессию)
+  if (!w._viewed){
+    w._viewed = true;
+    w.views = (w.views || 0) + 1;
+    sb.rpc('increment_work_views', { p_work_id: workId }).catch(()=>{});
+    const lv = $('lbViews'); if (lv) lv.textContent = w.views;
+  }
+
+  // Обновление URL
+  const url = new URL(location.href);
+  url.searchParams.set('work', workId);
+  history.replaceState(null, '', url.toString());
+}
+
+function refreshLightboxStats(){
+  const w = allWorks.find(x => x.id === currentLightboxWorkId);
+  if (!w) return;
+  const liked = likedSet.has(w.id);
+  const faved = favSet.has(w.id);
+  const mine = currentUser && w.user_id === currentUser.id;
+
+  $('lbActions').innerHTML = `
+    <button class="btn ${liked ? 'primary' : 'ghost'} small" id="lbLikeBtn">❤ ${w.likes_count || 0}</button>
+    <button class="btn ${faved ? 'primary' : 'ghost'} small" id="lbFavBtn">⭐ ${faved ? 'В избранном' : 'В избранное'}</button>
+    <button class="btn ghost small" id="lbShareBtn">🔗 Поделиться</button>
+    <button class="btn ghost small" id="lbQrBtn">📱 QR</button>
+    ${!mine ? '<button class="btn ghost small" id="lbReportBtn">🚩 Пожаловаться</button>' : ''}
+    ${mine ? '<button class="btn danger small" id="lbDeleteBtn">🗑 Удалить</button>' : ''}
+  `;
+
+  $('lbLikeBtn').onclick = () => toggleLike(w.id);
+  $('lbFavBtn').onclick = () => toggleFav(w.id);
+  $('lbShareBtn').onclick = () => shareWork(w);
+  $('lbQrBtn').onclick = () => showQr(w);
+  if ($('lbReportBtn')) $('lbReportBtn').onclick = () => reportWork(w);
+  if ($('lbDeleteBtn')) $('lbDeleteBtn').onclick = async () => {
+    if (!confirm('Удалить работу?')) return;
+    const { error } = await sb.from('works').delete().eq('id', w.id);
+    if (error){ toast('Ошибка удаления', 'bad'); return; }
+    const idx = w.image_url.indexOf('/works/');
+    if (idx >= 0) try { await sb.storage.from('works').remove([w.image_url.slice(idx + 7)]); } catch(_){}
+    closeLightbox();
+    await Promise.all([loadWorks(), loadMyWorks()]);
+    toast('Работа удалена', 'good');
+  };
+
+  $('lbExtra').innerHTML = '';
+}
+
+function shareWork(w){
+  const url = new URL(location.href);
+  url.searchParams.set('work', w.id);
+  const link = url.toString();
+  if (navigator.share){
+    navigator.share({ title: 'Mazuka — ' + (w.title || 'работа'), url: link }).catch(()=>{});
+  } else {
+    navigator.clipboard?.writeText(link).then(() => toast('✓ Ссылка скопирована', 'good')).catch(() => {
+      prompt('Скопируй ссылку:', link);
+    });
+  }
+}
+
+function showQr(w){
+  const url = new URL(location.href);
+  url.searchParams.set('work', w.id);
+  const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(url.toString());
+  $('lbExtra').innerHTML = `<div class="qr-box"><img src="${qrUrl}" alt="QR"></div><span style="font-size:12px;color:var(--muted)">Наведи камеру телефона</span>`;
+}
+
+async function reportWork(w){
+  if (!currentUser){ openAuth('login'); return; }
+  const reason = prompt('Причина жалобы (оскорбление, нецензурная лексика, чужая работа и т.д.):', '');
+  if (!reason) return;
+  const { error } = await sb.from('reports').insert({
+    work_id: w.id, user_id: currentUser.id, reason: reason.slice(0, 300)
+  });
+  if (error){ toast('Не удалось отправить жалобу: ' + error.message, 'bad'); }
+  else toast('✓ Жалоба отправлена модератору', 'good');
+}
+
+/* Комментарии */
+let currentComments = [];
+function renderLightboxComments(w){
+  const canComment = !!currentUser;
+  $('commentForm').hidden = !canComment;
+}
+async function loadComments(workId){
+  const { data, error } = await sb.from('comments')
+    .select('*').eq('work_id', workId).order('created_at', { ascending: true });
+  currentComments = error ? [] : (data || []);
+  renderComments(workId);
+}
+function renderComments(workId){
+  const w = allWorks.find(x => x.id === workId);
+  const listEl = $('lbCommentsList');
+  const cnt = $('lbCommentsCount');
+  if (cnt) cnt.textContent = currentComments.length;
+  if (!currentComments.length){
+    listEl.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0">Комментариев пока нет. Будь первым!</div>';
+    return;
+  }
+  listEl.innerHTML = currentComments.map(c => {
+    const mine = currentUser && c.user_id === currentUser.id;
+    const isAdmin = myProfile?.role === 'admin';
+    return `<div class="comment">
+      <div class="comment-head">
+        <span class="comment-author">${esc(c.author)}</span>
+        <span>
+          <span class="comment-time">${timeAgo(c.created_at)}</span>
+          ${(mine || isAdmin) ? `<button class="comment-del" data-del-comment="${esc(c.id)}">×</button>` : ''}
+        </span>
+      </div>
+      <div>${esc(c.text)}</div>
+    </div>`;
+  }).join('');
+}
+document.addEventListener('click', async e => {
+  const btn = e.target.closest('[data-del-comment]');
+  if (!btn) return;
+  const id = btn.dataset.delComment;
+  if (!confirm('Удалить комментарий?')) return;
+  await sb.from('comments').delete().eq('id', id);
+  if (currentLightboxWorkId) loadComments(currentLightboxWorkId);
+});
+$('commentForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!currentUser){ openAuth('login'); return; }
+  const input = $('commentInput');
+  const text = input.value.trim();
+  if (!text) return;
+  if (hasProfanity(text)){ toast('🤖 Бот-модератор: нецензурная лексика в комментарии', 'bad'); return; }
+  const author = currentAuthorName();
+  const ins = await sb.from('comments').insert({
+    work_id: currentLightboxWorkId,
+    user_id: currentUser.id,
+    author,
+    text: text.slice(0, 300)
+  }).select().single();
+  if (ins.error){
+    toast('Не удалось отправить: ' + ins.error.message, 'bad');
+    return;
+  }
+  input.value = '';
+  await loadComments(currentLightboxWorkId);
+  const w = allWorks.find(x => x.id === currentLightboxWorkId);
+  if (w){ w.comments_count = (w.comments_count || 0) + 1; renderGallery(); renderMyWorks(); }
+});
+
+function closeLightbox(){
+  $('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+  currentLightboxWorkId = null;
+  const url = new URL(location.href);
+  url.searchParams.delete('work');
+  history.replaceState(null, '', url.toString());
+}
+$('lbClose').addEventListener('click', closeLightbox);
+$('lightbox').addEventListener('click', e => {
+  if (e.target === $('lightbox')) closeLightbox();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('lightbox').classList.contains('open')) closeLightbox();
+});
+
+/* ============================================================
+   ПУБЛИЧНЫЙ ПРОФИЛЬ
+   ============================================================ */
+async function openPublicProfile(userId){
+  const p = profilesMap[userId];
+  if (!p) return;
+  const name = profileName(p);
+  $('pubProfileTitle').textContent = name;
+  const avaHtml = p.avatar_url
+    ? `<div class="profile-ava" style="overflow:hidden"><img src="${esc(p.avatar_url)}" alt=""></div>`
+    : `<div class="profile-ava">${esc(name[0]?.toUpperCase() || '?')}</div>`;
+  $('pubProfileBody').innerHTML = `
+    ${avaHtml}
+    <div class="profile-username">Логин: <b>${esc(profileLogin(p))}</b></div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:14px">${esc(p.about || 'Пользователь ещё ничего не рассказал о себе.')}</div>
+    <div class="stats">
+      <div class="stat"><b id="pubWorksCount">…</b><span>работ</span></div>
+      <div class="stat"><b id="pubLikesCount">…</b><span>лайков</span></div>
+      <div class="stat"><b id="pubDaysCount">…</b><span>дней на портале</span></div>
+    </div>
+    <div class="section-title" style="margin-top:20px">Работы автора</div>
+    <div class="gallery" id="pubWorksGrid"></div>
+  `;
+  openSheet('sheetPublicProfile');
+
+  const { data } = await sb.from('works').select('*').eq('user_id', userId).eq('is_hidden', false).order('created_at', { ascending: false });
+  const list = data || [];
+  const totalLikes = list.reduce((s, w) => s + (w.likes_count || 0), 0);
+  const oldest = list.length ? Math.min(...list.map(w => new Date(w.created_at).getTime())) : Date.now();
+  const days = Math.max(1, Math.ceil((Date.now() - oldest) / 86400000));
+  $('pubWorksCount').textContent = list.length;
+  $('pubLikesCount').textContent = totalLikes;
+  $('pubDaysCount').textContent = days;
+  const grid = $('pubWorksGrid');
+  if (!list.length){
+    grid.innerHTML = '<div class="empty"><span class="ico">🖼</span>Пока нет работ</div>';
+  } else {
+    grid.innerHTML = list.map(w => workCard(w)).join('');
+  }
+}
+
+/* ============================================================
+   ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ + АВАТАРКА + ЭКСПОРТ + ДОСТИЖЕНИЯ
+   ============================================================ */
+function fillProfile(){
+  if (!myProfile) return;
+  const name = profileName(myProfile);
+  $('profileUsername').textContent = profileLogin(myProfile) || '—';
+  $('pName').value = name;
+  $('pAbout').value = myProfile.about || '';
+  const ava = myProfile.avatar_url;
+  $('profileAva').innerHTML = ava ? `<img src="${esc(ava)}" alt="">` : esc(name[0]?.toUpperCase() || '?');
+}
+
+$('saveProfile').addEventListener('click', async () => {
+  if (!currentUser){ openAuth('login'); return; }
+  const displayName = $('pName').value.trim();
+  const about = $('pAbout').value.trim();
+  if (hasProfanity(displayName)){ toast('🤖 Бот-модератор: нецензурная лексика в имени', 'bad'); return; }
+  if (hasProfanity(about)){ toast('🤖 Бот-модератор: нецензурная лексика в описании', 'bad'); return; }
+  const btn = $('saveProfile');
+  btn.disabled = true; btn.textContent = 'Сохраняю…';
+  try {
+    const { error } = await sb.from('profiles').update({
+      display_name: displayName,
+      about
+    }).eq('id', currentUser.id);
+    if (error) throw error;
+    await loadProfile();
+    renderAuthState();
+    toast('✓ Профиль сохранён', 'good');
+  } catch(err){
+    toast('Не удалось: ' + (err.message || 'ошибка'), 'bad');
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 Сохранить';
+  }
+});
+
+$('pickAvaBtn').addEventListener('click', () => $('avaInput').click());
+$('avaInput').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file || !currentUser) return;
+  if (file.size > 6 * 1024 * 1024){ toast('Аватарка больше 6 МБ', 'bad'); return; }
+  try {
+    const raw = await readAsDataURL(file);
+    const compressed = await compressImage(raw, 300, 0.85);
+    const blob = dataURLtoBlob(compressed);
+    const path = `${currentUser.id}/avatar.jpg`;
+    const up = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+    if (up.error) throw up.error;
+    const { data: pub } = sb.storage.from('avatars').getPublicUrl(path);
+    const avaUrl = pub.publicUrl + '?t=' + Date.now();
+    const { error } = await sb.from('profiles').update({ avatar_url: avaUrl }).eq('id', currentUser.id);
+    if (error) throw error;
+    await loadProfile();
+    fillProfile();
+    renderAuthState();
+    renderGallery();
+    toast('✓ Аватарка обновлена', 'good');
+  } catch(err){
+    toast('Не удалось загрузить аватарку: ' + (err.message || 'ошибка'), 'bad');
+  }
+});
+
+$('exportWorksBtn').addEventListener('click', async () => {
+  if (!myWorks.length){ toast('У тебя пока нет работ', 'bad'); return; }
+  const btn = $('exportWorksBtn');
+  btn.disabled = true; btn.textContent = '📦 Собираю архив…';
+  try {
+    const zip = new JSZip();
+    const folder = zip.folder('mazuka-works');
+    for (let i = 0; i < myWorks.length; i++){
+      const w = myWorks[i];
+      const res = await fetch(w.image_url);
+      const blob = await res.blob();
+      const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg','jpg');
+      const safeName = (w.title || ('work_' + (i + 1))).replace(/[^a-zA-Zа-яА-Я0-9_\- ]/g, '').trim().slice(0, 40) || ('work_' + (i + 1));
+      folder.file(`${i + 1}_${safeName}.${ext}`, blob);
+    }
+    folder.file('info.json', JSON.stringify(myWorks.map(w => ({
+      title: w.title, author: w.author, school: w.school, date: w.date, category: w.category, likes: w.likes_count, views: w.views
+    })), null, 2));
+    const zipBlob = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = `mazuka-${profileLogin(myProfile) || 'works'}.zip`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('✓ Архив скачан', 'good');
+  } catch(err){
+    toast('Не удалось собрать архив: ' + (err.message || 'ошибка'), 'bad');
+  } finally {
+    btn.disabled = false; btn.textContent = '📦 Экспорт работ (ZIP)';
+  }
+});
+
 function renderStats(){
   if (!currentUser) return;
   $('statWorks').textContent = myWorks.length;
+  $('statLikes').textContent = myWorks.reduce((s, w) => s + (w.likes_count || 0), 0);
   const schools = new Set(myWorks.map(w => String(w.school || '').trim()).filter(Boolean));
   $('statSchools').textContent = schools.size;
   let days = 0;
@@ -1158,34 +2022,187 @@ function renderStats(){
   $('statDays').textContent = days;
 }
 
+function renderAchievements(){
+  if (!currentUser){ $('achievements').innerHTML = ''; return; }
+  const totalLikes = myWorks.reduce((s, w) => s + (w.likes_count || 0), 0);
+  const days = myWorks.length
+    ? Math.max(1, Math.ceil((Date.now() - Math.min(...myWorks.map(w => new Date(w.created_at).getTime()))) / 86400000))
+    : 0;
+  const ach = [
+    { id: 'first', icon: '🌱', title: 'Первая работа', desc: 'Выставить 1 работу', unlocked: myWorks.length >= 1 },
+    { id: 'five', icon: '🎨', title: 'Художник', desc: '5 работ', unlocked: myWorks.length >= 5 },
+    { id: 'ten', icon: '🖌', title: 'Мастер', desc: '10 работ', unlocked: myWorks.length >= 10 },
+    { id: 'likes10', icon: '❤️', title: 'Популярный', desc: '10 лайков', unlocked: totalLikes >= 10 },
+    { id: 'likes50', icon: '🔥', title: 'Легенда', desc: '50 лайков', unlocked: totalLikes >= 50 },
+    { id: 'week', icon: '📅', title: 'Неделя с Mazuka', desc: '7 дней на портале', unlocked: days >= 7 }
+  ];
+  $('achievements').innerHTML = ach.map(a => `
+    <div class="ach ${a.unlocked ? 'unlocked' : ''}">
+      <span class="ico">${a.icon}</span>
+      <div><b>${a.title}</b><span>${a.desc}</span></div>
+    </div>`).join('');
+}
+
 /* ============================================================
-   УДАЛЕНИЕ
+   УВЕДОМЛЕНИЯ
    ============================================================ */
+function renderNotifications(){
+  const unread = notifications.filter(n => !n.is_read).length;
+  const badge = $('notifCount');
+  if (unread > 0){ badge.hidden = false; badge.textContent = unread > 9 ? '9+' : unread; }
+  else badge.hidden = true;
+
+  const list = $('notificationsList');
+  if (!notifications.length){
+    list.innerHTML = '<div class="empty"><span class="ico">🔔</span>Пока нет уведомлений</div>';
+    return;
+  }
+  list.innerHTML = notifications.map(n => `
+    <div class="admin-row" style="cursor:pointer;${n.is_read ? 'opacity:.65' : ''}" data-open-work="${esc(n.work_id || '')}">
+      <span style="font-size:18px">${n.type === 'like' ? '❤️' : '💬'}</span>
+      <div class="grow">${esc(n.message)}<div style="font-size:11px;color:var(--muted)">${timeAgo(n.created_at)}</div></div>
+    </div>
+  `).join('');
+}
+$('notifBtn').addEventListener('click', async () => {
+  openSheet('sheetNotifications');
+  await loadNotifications();
+});
+$('readAllNotifs').addEventListener('click', async () => {
+  if (!currentUser) return;
+  await sb.from('notifications').update({ is_read: true }).eq('user_id', currentUser.id).eq('is_read', false);
+  await loadNotifications();
+  toast('Все уведомления прочитаны', 'good');
+});
 document.addEventListener('click', async e => {
-  const btn = e.target.closest('.del');
-  if (!btn) return;
-  const id = btn.dataset.id;
-  if (!id || !currentUser) return;
-  if (!confirm('Удалить эту работу из галереи Mazuka?')) return;
+  const row = e.target.closest('#notificationsList [data-open-work]');
+  if (!row) return;
+  const id = row.dataset.openWork;
+  if (!id) return;
+  await sb.from('notifications').update({ is_read: true }).eq('user_id', currentUser.id).eq('work_id', id);
+  closeSheets();
+  loadNotifications();
+  openLightbox(id);
+});
 
-  try {
-    const work = myWorks.find(w => w.id === id);
-    const del = await sb.from('works').delete().eq('id', id);
-    if (del.error) throw del.error;
+/* ============================================================
+   АДМИН-ПАНЕЛЬ
+   ============================================================ */
+let adminTab = 'reports';
+$('adminBtn').addEventListener('click', () => {
+  openSheet('sheetAdmin');
+  loadAdminTab(adminTab);
+});
+document.querySelectorAll('.admin-tabs button').forEach(b => {
+  b.addEventListener('click', () => {
+    adminTab = b.dataset.atab;
+    document.querySelectorAll('.admin-tabs button').forEach(x => x.classList.toggle('active', x === b));
+    loadAdminTab(adminTab);
+  });
+});
 
-    if (work && work.image_url){
-      const marker = '/works/';
-      const idx = work.image_url.indexOf(marker);
-      if (idx >= 0){
-        const path = work.image_url.slice(idx + marker.length);
-        try { await sb.storage.from('works').remove([path]); } catch(_){}
-      }
+async function loadAdminTab(tab){
+  const body = $('adminBody');
+  body.innerHTML = '<div class="empty"><span class="ico">⏳</span>Загружаю…</div>';
+  if (tab === 'reports'){
+    const { data } = await sb.from('reports').select('*').eq('status', 'pending').order('created_at', { ascending: false });
+    if (!data || !data.length){
+      body.innerHTML = '<div class="empty"><span class="ico">✅</span>Жалоб нет</div>';
+      return;
     }
+    body.innerHTML = `<div class="admin-list">` + data.map(r => `
+      <div class="admin-row">
+        <div class="grow"><b>Жалоба:</b> ${esc(r.reason)}<div style="font-size:11px;color:var(--muted)">${timeAgo(r.created_at)} · работа ${esc(r.work_id.slice(0,8))}…</div></div>
+        <button class="btn ghost small" data-open-work="${esc(r.work_id)}">Открыть</button>
+        <button class="btn danger small" data-admin-del-work="${esc(r.work_id)}">Удалить работу</button>
+        <button class="btn ghost small" data-admin-dismiss="${esc(r.id)}">Отклонить</button>
+      </div>
+    `).join('') + `</div>`;
+  }
+  else if (tab === 'works'){
+    const { data } = await sb.from('works').select('*').order('created_at', { ascending: false }).limit(50);
+    body.innerHTML = `<div class="admin-list">` + (data || []).map(w => `
+      <div class="admin-row">
+        <img src="${esc(w.image_url)}" alt="">
+        <div class="grow">
+          <b>${esc(w.title || 'Без названия')}</b> · ${esc(w.author)}
+          <div style="font-size:11px;color:var(--muted)">шк. ${esc(w.school)} · ❤ ${w.likes_count || 0} · 👁 ${w.views || 0} · ${esc(w.category || '')}${w.is_hidden ? ' · 🚫 скрыта' : ''}</div>
+        </div>
+        <button class="btn ghost small" data-open-work="${esc(w.id)}">Открыть</button>
+        <button class="btn ghost small" data-admin-toggle-hide="${esc(w.id)}" data-hidden="${w.is_hidden ? '1' : '0'}">${w.is_hidden ? 'Показать' : 'Скрыть'}</button>
+        <button class="btn danger small" data-admin-del-work="${esc(w.id)}">Удалить</button>
+      </div>
+    `).join('') + `</div>`;
+  }
+  else if (tab === 'users'){
+    const { data } = await sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(50);
+    body.innerHTML = `<div class="admin-list">` + (data || []).map(p => `
+      <div class="admin-row">
+        <div class="grow">
+          <b>${esc(profileName(p))}</b> (@${esc(p.username)})
+          <div style="font-size:11px;color:var(--muted)">${p.role === 'admin' ? '🛡 админ · ' : ''}${p.is_blocked ? '🚫 заблокирован' : 'активен'}</div>
+        </div>
+        <button class="btn ghost small" data-admin-toggle-block="${esc(p.id)}" data-blocked="${p.is_blocked ? '1' : '0'}">${p.is_blocked ? 'Разблокировать' : 'Заблокировать'}</button>
+      </div>
+    `).join('') + `</div>`;
+  }
+  else if (tab === 'settings'){
+    body.innerHTML = `
+      <div class="form">
+        <div>
+          <label for="adminThemeInput">Тема недели</label>
+          <input type="text" id="adminThemeInput" value="${esc(appSettings.theme_of_week || 'Космос')}">
+        </div>
+        <div class="form-actions">
+          <button class="btn primary" id="adminSaveTheme">💾 Сохранить тему</button>
+        </div>
+      </div>`;
+    $('adminSaveTheme').onclick = async () => {
+      const val = $('adminThemeInput').value.trim() || 'Космос';
+      if (hasProfanity(val)){ toast('🤖 Бот: нецензурная тема', 'bad'); return; }
+      await sb.from('app_settings').update({ value: val }).eq('key', 'theme_of_week');
+      appSettings.theme_of_week = val;
+      $('themeOfWeek').textContent = val;
+      toast('✓ Тема недели обновлена', 'good');
+    };
+  }
+}
 
-    await Promise.all([loadWorks(), loadMyWorks()]);
-    toast('Работа удалена', 'good');
-  } catch(err){
-    toast('Не удалось удалить: ' + (err.message || 'ошибка'), 'bad');
+document.addEventListener('click', async e => {
+  const delWork = e.target.closest('[data-admin-del-work]');
+  if (delWork){
+    const id = delWork.dataset.adminDelWork;
+    if (!confirm('Админ: удалить работу?')) return;
+    const { data } = await sb.from('works').select('*').eq('id', id).maybeSingle();
+    await sb.from('works').delete().eq('id', id);
+    if (data?.image_url){
+      const idx = data.image_url.indexOf('/works/');
+      if (idx >= 0) try { await sb.storage.from('works').remove([data.image_url.slice(idx + 7)]); } catch(_){}
+    }
+    await loadWorks();
+    loadAdminTab(adminTab);
+    toast('Работа удалена админом', 'good');
+  }
+  const dismiss = e.target.closest('[data-admin-dismiss]');
+  if (dismiss){
+    await sb.from('reports').update({ status: 'dismissed' }).eq('id', dismiss.dataset.adminDismiss);
+    loadAdminTab('reports');
+  }
+  const toggleHide = e.target.closest('[data-admin-toggle-hide]');
+  if (toggleHide){
+    const id = toggleHide.dataset.adminToggleHide;
+    const cur = toggleHide.dataset.hidden === '1';
+    await sb.from('works').update({ is_hidden: !cur }).eq('id', id);
+    await loadWorks();
+    loadAdminTab('works');
+  }
+  const toggleBlock = e.target.closest('[data-admin-toggle-block]');
+  if (toggleBlock){
+    const id = toggleBlock.dataset.adminToggleBlock;
+    const cur = toggleBlock.dataset.blocked === '1';
+    await sb.from('profiles').update({ is_blocked: !cur }).eq('id', id);
+    loadAdminTab('users');
+    toast(cur ? 'Пользователь разблокирован' : 'Пользователь заблокирован', 'good');
   }
 });
 
@@ -1197,10 +2214,9 @@ function openSheet(id){
   $(id).classList.add('open');
   $('backdrop').classList.add('open');
   document.body.style.overflow = 'hidden';
+  const map = { sheetWorks: 'works', sheetTop: 'top', sheetProfile: 'profile' };
   document.querySelectorAll('.bottom-nav button').forEach(b => {
-    b.classList.toggle('active',
-      (b.dataset.panel === 'works' && id === 'sheetWorks') ||
-      (b.dataset.panel === 'profile' && id === 'sheetProfile'));
+    b.classList.toggle('active', b.dataset.panel === map[id]);
   });
   if (id === 'sheetWorks' && currentUser) loadMyWorks();
 }
@@ -1212,7 +2228,8 @@ function closeSheets(){
 }
 document.querySelectorAll('.bottom-nav button').forEach(b => {
   b.addEventListener('click', () => {
-    const target = b.dataset.panel === 'works' ? 'sheetWorks' : 'sheetProfile';
+    const map = { works: 'sheetWorks', top: 'sheetTop', profile: 'sheetProfile' };
+    const target = map[b.dataset.panel];
     if ($(target).classList.contains('open')) closeSheets();
     else openSheet(target);
   });
@@ -1222,44 +2239,6 @@ document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
 
 /* ============================================================
-   ПРОФИЛЬ
-   ============================================================ */
-function fillProfile(){
-  if (!currentUser) return;
-  const name = userDisplayName(currentUser);
-  $('profileUsername').textContent = userLogin(currentUser) || '—';
-  $('pName').value = name;
-  $('pAbout').value = userAbout(currentUser);
-  $('profileAva').textContent = name ? name[0].toUpperCase() : '?';
-}
-
-$('saveProfile').addEventListener('click', async () => {
-  if (!currentUser){ openAuth('login'); return; }
-  const displayName = $('pName').value.trim();
-  const about = $('pAbout').value.trim();
-  $('pName').classList.remove('err');
-  $('pAbout').classList.remove('err');
-
-  const btn = $('saveProfile');
-  btn.disabled = true; btn.textContent = 'Сохраняю…';
-  try {
-    const { error } = await sb.auth.updateUser({
-      data: { displayName, about }
-    });
-    if (error) throw error;
-    const { data } = await sb.auth.getUser();
-    currentUser = data.user;
-    fillProfile();
-    renderAuthState();
-    toast('✓ Профиль сохранён', 'good');
-  } catch(err){
-    toast('Не удалось сохранить: ' + (err.message || 'ошибка'), 'bad');
-  } finally {
-    btn.disabled = false; btn.textContent = '💾 Сохранить';
-  }
-});
-
-/* ============================================================
    СТАРТ
    ============================================================ */
 (async function boot(){
@@ -1267,15 +2246,27 @@ $('saveProfile').addEventListener('click', async () => {
     const { data } = await sb.auth.getSession();
     currentUser = data.session ? data.session.user : null;
 
-    sb.auth.onAuthStateChange((_event, session) => {
+    sb.auth.onAuthStateChange(async (_event, session) => {
       currentUser = session ? session.user : null;
+      await loadProfile();
       renderAuthState();
-      loadMyWorks();
+      await Promise.all([loadMyWorks(), loadInteractions(), loadNotifications()]);
+      renderGallery();
     });
 
+    await loadProfile();
     renderAuthState();
-    await loadWorks();
-    if (currentUser) await loadMyWorks();
+    await Promise.all([loadSettings(), loadWorks(), loadInteractions(), loadMyWorks(), loadNotifications()]);
+    renderGallery();
+
+    // Deep link ?work=id
+    const params = new URLSearchParams(location.search);
+    const workParam = params.get('work');
+    if (workParam){
+      setTimeout(() => {
+        if (allWorks.some(w => w.id === workParam)) openLightbox(workParam);
+      }, 400);
+    }
   } else {
     renderAuthState();
     renderGallery();
