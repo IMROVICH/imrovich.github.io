@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/twemoji.min.js"></script>
 <style>
   :root{
     --bg:#050505; --card:rgba(18,18,18,.75); --card2:#1a1a1a;
@@ -31,16 +32,14 @@
   [hidden]{display:none !important}
   html,body{margin:0;padding:0}
   body{
-    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,
-      "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla","EmojiOne Color","Android Emoji",sans-serif;
+    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:var(--bg); color:var(--ink); line-height:1.55;
     -webkit-font-smoothing:antialiased; min-height:100vh;
     overflow-x:hidden; position:relative; transition:background .35s ease, color .35s ease;
     padding-bottom:calc(96px + env(safe-area-inset-bottom));
   }
   h1, h2, h3, .logo, .intro-text, .auth-card h1, .big {
-    font-family:"Unbounded","Manrope",system-ui,
-      "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla","EmojiOne Color","Android Emoji",sans-serif;
+    font-family:"Unbounded","Manrope",system-ui,sans-serif;
     letter-spacing:-.5px;
   }
   body.intro-lock{overflow:hidden}
@@ -49,6 +48,17 @@
   *::-webkit-scrollbar-thumb{background:rgba(var(--accent-glow),.4); border-radius:99px}
   ::selection{background:rgba(var(--accent-glow),.35); color:var(--ink)}
   :focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:8px}
+
+  /* Twemoji */
+  img.emoji{
+    height:1em;
+    width:1em;
+    margin:0 .05em 0 .1em;
+    vertical-align:-0.15em;
+    display:inline-block;
+    pointer-events:none;
+    user-select:none;
+  }
 
   body::before{
     content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
@@ -1398,19 +1408,19 @@
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 const VERSION_KEY = 'mazuka_version_v1';
 const ONBOARD_KEY = 'mazuka_onboarded_v1';
 
 const CHANGELOG = [
   {
-    version: '3.1.0',
-    title: 'Эмодзи и тёмная тема',
-    emoji: '🖤',
+    version: '3.2.0',
+    title: 'Twemoji',
+    emoji: '😀',
     items: [
-      'Убрана светлая тема — теперь всегда тёмная',
-      'Шрифт эмодзи стал единообразным на разных устройствах',
-      'Убран переключатель темы из шапки'
+      'Все эмодзи теперь через Twemoji (единый стиль на всех устройствах)',
+      'Системные эмодзи-шрифты убраны из CSS',
+      'Динамически добавляемые эмодзи тоже подхватываются автоматически'
     ]
   }
 ];
@@ -1428,6 +1438,7 @@ function showChangelog(){
   $('changelogOk').onclick = closeChangelog;
   $('changelogClose').onclick = closeChangelog;
   $('changelogOverlay').addEventListener('click', e => { if (e.target === $('changelogOverlay')) closeChangelog(); });
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 function closeChangelog(){ $('changelogOverlay').hidden = true; try { localStorage.setItem(VERSION_KEY, APP_VERSION); } catch(e){} }
 
@@ -1469,10 +1480,97 @@ function renderOnboardStep(){
       <div style="display:flex; gap:6px"><button class="btn ghost small" id="onboardSkip">Пропустить</button>
       <button class="btn primary small" id="onboardNext">${isLast ? 'Готово!' : 'Далее →'}</button></div></div>`;
     overlay.appendChild(tip);
+    if (window.renderTwemoji) window.renderTwemoji();
     $('onboardNext').onclick = () => { onboardStep++; renderOnboardStep(); };
     $('onboardSkip').onclick = () => { overlay.hidden = true; overlay.innerHTML = ''; try { localStorage.setItem(ONBOARD_KEY, '1'); } catch(e){} };
   }, 300);
 }
+
+/* ============================================================
+   TWEMOJI WALKER
+   ============================================================ */
+(function setupTwemoji(){
+  if (!window.twemoji) return;
+  let busy = false;
+  let timer = null;
+
+  const EMOJI_URL_BASE = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@14.1.0/assets/svg/';
+
+  function renderInTextNode(node){
+    const text = node.nodeValue;
+    if (!text || !text.trim()) return;
+    let replaced = text;
+    try {
+      replaced = twemoji.replace(text, (icon, variant) => {
+        const full = icon + (variant || '');
+        let code = '';
+        try { code = twemoji.convert.toCodePoint(full); } catch(e){}
+        if (!code) return icon;
+        return `\u0000${code}\u0000`;
+      });
+    } catch(e){ return; }
+    if (replaced === text) return;
+
+    const parts = replaced.split(/\u0000([a-f0-9-]+)\u0000/);
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < parts.length; i++){
+      if (i % 2 === 0){
+        if (parts[i]) frag.appendChild(document.createTextNode(parts[i]));
+      } else {
+        const img = document.createElement('img');
+        img.className = 'emoji';
+        img.alt = '';
+        img.draggable = false;
+        img.loading = 'lazy';
+        img.src = EMOJI_URL_BASE + parts[i] + '.svg';
+        frag.appendChild(img);
+      }
+    }
+    node.parentNode.replaceChild(frag, node);
+  }
+
+  function walk(root){
+    if (!root || busy) return;
+    busy = true;
+    try {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node){
+          let p = node.parentNode;
+          while (p && p !== root){
+            const tag = p.nodeName.toLowerCase();
+            if (tag === 'textarea' || tag === 'script' || tag === 'style' ||
+                tag === 'code' || tag === 'pre' || tag === 'noscript' || tag === 'title') {
+              return NodeFilter.FILTER_REJECT;
+            }
+            p = p.parentNode;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      for (const n of nodes) renderInTextNode(n);
+    } catch(e){
+      console.warn('twemoji walk:', e);
+    } finally {
+      setTimeout(() => { busy = false; }, 0);
+    }
+  }
+
+  window.renderTwemoji = () => walk(document.body);
+
+  walk(document.body);
+
+  const observer = new MutationObserver(() => {
+    if (busy) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (busy) return;
+      walk(document.body);
+    }, 80);
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
 
 const SUPABASE_URL = 'https://epodqgkppnwvuabfryks.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVwb2RxZ2twcG53dnVhYmZyeWtzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MDA3NjAsImV4cCI6MjExMzE3Njc2MH0.1XOKJIkYClzbEXWKAYeB1Zfnxjxh3XcYIU7M0pn1noo';
@@ -1482,7 +1580,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&
 function fmtDate(iso){ if (!iso) return ''; const p = String(iso).slice(0,10).split('-'); return p.length === 3 ? `${p[2]}.${p[1]}.${p[0]}` : iso; }
 function timeAgo(ts){ const d = new Date(ts).getTime(); const diff = Math.floor((Date.now() - d)/1000); if (diff < 60) return 'только что'; if (diff < 3600) return Math.floor(diff/60)+' мин назад'; if (diff < 86400) return Math.floor(diff/3600)+' ч назад'; return Math.floor(diff/86400)+' дн назад'; }
 let toastTimer;
-function toast(msg, kind){ const t = $('toast'); t.innerHTML = esc(msg) + '<span class="toast-bar"></span>'; t.className = 'show' + (kind ? ' ' + kind : ''); clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, 3400); }
+function toast(msg, kind){ const t = $('toast'); t.innerHTML = esc(msg) + '<span class="toast-bar"></span>'; t.className = 'show' + (kind ? ' ' + kind : ''); clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, 3400); if (window.renderTwemoji) window.renderTwemoji(); }
 
 const EN_RE = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|dick|dicks|dickhead\w*|pussy|pussies|whore\w*|slut|sluts|slutty|asshole\w*|ass|asses|nigg\w*|fag\w*|bastard\w*|porn\w*)\b/i;
 const PREFIXES = ['за','на','по','вы','у','про','пере','объ','отъ','разъ','подъ','при','недо','до','взъ','изъ','въ','съ'];
@@ -1693,6 +1791,7 @@ function renderAuthState(){
   if (currentUser) fillProfile();
   $('adminBtn').hidden = myProfile?.role !== 'admin';
   $('menuClasses').hidden = myProfile?.role !== 'teacher';
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 
 /* ===== FILE ===== */
@@ -1868,18 +1967,21 @@ function workCard(w, opts){
 }
 function renderGallery(){
   const el = $('gallery'); const list = filteredWorks();
-  if (!list.length){ el.innerHTML = `<div class="empty"><span class="ico">🎨</span>Ничего не найдено. Измени фильтры или загрузи свою работу!</div>`; return; }
+  if (!list.length){ el.innerHTML = `<div class="empty"><span class="ico">🎨</span>Ничего не найдено. Измени фильтры или загрузи свою работу!</div>`; if (window.renderTwemoji) window.renderTwemoji(); return; }
   el.innerHTML = list.map((w, i) => workCard(w).replace('<article class="work"', `<article class="work" style="animation-delay:${Math.min(i * 40, 600)}ms"`)).join('');
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 function renderMyWorks(){
   const el = $('myWorks'); if (!currentUser){ el.innerHTML = ''; return; }
-  if (!myWorks.length){ el.innerHTML = `<div class="empty"><span class="ico">🖼</span>Ты ещё ничего не выставил.</div>`; return; }
+  if (!myWorks.length){ el.innerHTML = `<div class="empty"><span class="ico">🖼</span>Ты ещё ничего не выставил.</div>`; if (window.renderTwemoji) window.renderTwemoji(); return; }
   el.innerHTML = myWorks.map((w, i) => workCard(w, { deletable: true }).replace('<article class="work"', `<article class="work" style="animation-delay:${Math.min(i * 40, 600)}ms"`)).join('');
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 function renderTopMyWorks(){
   const el = $('topMyWorks'); if (!currentUser){ el.innerHTML = ''; return; }
   const top = myWorks.slice().sort((a, b) => totalReactions(b) - totalReactions(a)).slice(0, 3);
   el.innerHTML = top.length ? top.map(w => workCard(w)).join('') : `<div class="empty">Пока нет работ</div>`;
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 function renderActivityChart(){
   const el = $('activityChart'); if (!currentUser){ el.innerHTML = ''; return; }
@@ -1917,6 +2019,7 @@ function renderBanners(){
   const sorted = allWorks.slice().sort((a, b) => totalReactions(b) - totalReactions(a)); const top = sorted[0];
   if (!top || totalReactions(top) === 0){ $('workOfDayCover').hidden = true; $('workOfDayEmpty').hidden = false; }
   else { $('workOfDayCover').hidden = false; $('workOfDayEmpty').hidden = true; $('workOfDayImg').src = top.image_url; $('workOfDayTitle').textContent = top.title || 'Без названия'; $('workOfDayMeta').textContent = `${top.author || 'Аноним'} · ${topReaction(top)} ${totalReactions(top)}`; $('workOfDayCover').onclick = () => openLightbox(top.id); }
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 function renderPodium(containerId, items, labelFn, avatarFn){
   const el = $(containerId); if (!items.length){ el.innerHTML = ''; return; }
@@ -1929,6 +2032,7 @@ function renderLeaderboard(){
   renderPodium('topAuthorsPodium', authors, x => profileName(profilesMap[x[0]]) || 'Автор', x => { const p = profilesMap[x[0]]; const ava = p?.avatar_url; const initial = (profileName(p) || '?')[0]?.toUpperCase(); return ava ? `<img src="${esc(ava)}" alt="">` : esc(initial); });
   const medalFor = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : null;
   $('topAuthors').innerHTML = authors.length ? authors.slice(0, 15).map(([uid, st], i) => { const p = profilesMap[uid]; const name = profileName(p) || 'Автор'; const ava = p?.avatar_url; const m = medalFor(i); return `<div class="lb-row"><span class="lb-rank ${m ? 'medal' : ''}">${m || (i+1)}</span><span class="lb-name">${ava ? `<img src="${esc(ava)}" style="width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">` : '👤 '}${esc(name)}</span><span class="lb-val">${st.works} 🖼 · ${st.likes} реакций</span></div>`; }).join('') : '<div class="empty">Пока нет данных</div>';
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 
 /* ===== REACTIONS ===== */
@@ -1943,6 +2047,7 @@ function openReactionPopover(workId, anchor){
     return `<button data-reaction="${esc(t)}" class="${active ? 'active' : ''}"><span>${t}</span>${cnt}</button>`;
   }).join('');
   pop.hidden = false;
+  if (window.renderTwemoji) window.renderTwemoji();
   const r = anchor.getBoundingClientRect();
   const pr = pop.getBoundingClientRect();
   let left = r.left + r.width/2 - pr.width/2;
@@ -2010,6 +2115,7 @@ function openLightbox(workId){
   if (!w._viewed){ w._viewed = true; w.views = (w.views || 0) + 1; sb.rpc('increment_work_views', { p_work_id: workId }).catch(()=>{}); const lv = $('lbViews'); if (lv) lv.textContent = w.views; }
   const url = new URL(location.href); url.searchParams.set('work', workId); history.replaceState(null, '', url.toString());
   replyParentId = null; $('replyBanner').hidden = true;
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 function updateLightboxNav(total){ $('lbPrev').hidden = currentLightboxIndex <= 0; $('lbNext').hidden = currentLightboxIndex < 0 || currentLightboxIndex >= total - 1; }
 function navigateLightbox(dir){
@@ -2021,6 +2127,7 @@ function navigateLightbox(dir){
   refreshLightboxStats(); loadComments(w.id); updateLightboxNav(list.length); loadSimilar(w);
   const url = new URL(location.href); url.searchParams.set('work', w.id); history.replaceState(null, '', url.toString());
   replyParentId = null; $('replyBanner').hidden = true;
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 $('lbPrev').addEventListener('click', e => { e.stopPropagation(); navigateLightbox(-1); });
 $('lbNext').addEventListener('click', e => { e.stopPropagation(); navigateLightbox(1); });
@@ -2050,6 +2157,7 @@ function refreshLightboxStats(){
   if ($('lbReportBtn')) $('lbReportBtn').onclick = () => reportWork(w);
   if ($('lbDeleteBtn')) $('lbDeleteBtn').onclick = async () => { if (!confirm('Удалить работу?')) return; const { error } = await sb.from('works').delete().eq('id', w.id); if (error){ toast('Ошибка', 'bad'); return; } const idx = w.image_url.indexOf('/works/'); if (idx >= 0) try { await sb.storage.from('works').remove([w.image_url.slice(idx + 7)]); } catch(_){} closeLightbox(); await Promise.all([loadWorks(), loadMyWorks()]); toast('Работа удалена', 'good'); };
   $('lbExtra').innerHTML = '';
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 async function loadSimilar(w){
   const { data } = await sb.from('works').select('*').eq('category', w.category || 'Другое').eq('is_draft', false).eq('is_private', false).eq('is_hidden', false).neq('id', w.id).order('likes_count', { ascending: false }).limit(4);
@@ -2094,6 +2202,7 @@ function showAiAdvice(w){
   if (fam === 'white') tips.push('Светлые работы лучше смотрятся с чёткой рамкой или тёмной подложкой.');
   if (!tips.length) tips.push('Работа выглядит хорошо! Попробуй участвовать с ней в челлендже.');
   $('lbExtra').innerHTML = `<div style="font-size:13px; line-height:1.55; color:var(--muted); background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px 14px"><b style="color:var(--ink)">💡 Совет:</b><br>${tips.map(t => '• ' + esc(t)).join('<br>')}</div>`;
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 
 /* ===== COMMENTS (NESTED + MENTIONS) ===== */
@@ -2120,6 +2229,7 @@ function renderComments(workId){
     }).join('');
   }
   listEl.innerHTML = renderLevel('root', 0);
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 function linkifyMentions(text){
   return esc(text).replace(/@([a-z0-9_.]+)/gi, (m, u) => `<span style="color:var(--accent); font-weight:700">@${esc(u)}</span>`);
@@ -2171,6 +2281,7 @@ async function openPublicProfile(userId){
   const grid = $('pubWorksGrid'); grid.innerHTML = list.length ? list.map(w => workCard(w)).join('') : '<div class="empty">Пока нет работ</div>';
   const { data: cols } = await sb.from('collections').select('*').eq('user_id', userId).eq('is_public', true);
   $('pubCollections').innerHTML = (cols && cols.length) ? cols.map(c => `<button class="tag-chip" data-open-collection="${esc(c.id)}">📁 ${esc(c.name)}</button>`).join('') : '<div style="font-size:12px;color:var(--muted)">Публичных коллекций нет</div>';
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 
 /* ===== PROFILE ===== */
@@ -2237,6 +2348,7 @@ function renderAchievements(){
   if (achievementsLoadedOnce){ for (const a of ach){ if (a.unlocked && !unlockedAchievements.has(a.id)){ unlockedAchievements.add(a.id); toast('🏆 Достижение: ' + a.title, 'good'); } } }
   for (const a of ach) if (a.unlocked) unlockedAchievements.add(a.id);
   achievementsLoadedOnce = true;
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 
 /* ===== NOTIFICATIONS ===== */
@@ -2244,8 +2356,9 @@ function renderNotifications(){
   const unread = notifications.filter(n => !n.is_read).length; const badge = $('notifCount');
   if (unread > 0){ badge.hidden = false; badge.textContent = unread > 9 ? '9+' : unread; } else badge.hidden = true;
   const list = $('notificationsList');
-  if (!notifications.length){ list.innerHTML = '<div class="empty"><span class="ico">🔔</span>Пока нет уведомлений</div>'; return; }
+  if (!notifications.length){ list.innerHTML = '<div class="empty"><span class="ico">🔔</span>Пока нет уведомлений</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   list.innerHTML = notifications.map(n => `<div class="admin-row" style="cursor:pointer;${n.is_read ? 'opacity:.65' : ''}" data-open-work="${esc(n.work_id || '')}"><span style="font-size:18px">${n.type === 'mention' ? '💬' : n.type === 'like' ? '❤️' : '🔔'}</span><div class="grow">${esc(n.message)}<div style="font-size:11px;color:var(--muted)">${timeAgo(n.created_at)}</div></div></div>`).join('');
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 $('notifBtn').addEventListener('click', async () => { openSheet('sheetNotifications'); await loadNotifications(); });
 $('readAllNotifs').addEventListener('click', async () => { if (!currentUser) return; await sb.from('notifications').update({ is_read: true }).eq('user_id', currentUser.id).eq('is_read', false); await loadNotifications(); toast('Все уведомления прочитаны', 'good'); });
@@ -2270,10 +2383,11 @@ async function openCollectionPicker(w){
 async function renderCollectionsList(){
   await loadCollections();
   const el = $('collectionsList');
-  if (!myCollections.length){ el.innerHTML = '<div class="empty"><span class="ico">📁</span>Пока нет коллекций</div>'; return; }
+  if (!myCollections.length){ el.innerHTML = '<div class="empty"><span class="ico">📁</span>Пока нет коллекций</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   el.innerHTML = myCollections.map(c => {
     return `<div class="admin-row"><div class="grow"><b>${esc(c.name)}</b> ${c.is_public ? '' : '🔒'}<div style="font-size:11px;color:var(--muted)">${timeAgo(c.created_at)}</div></div><button class="btn ghost small" data-open-collection="${esc(c.id)}">Открыть</button><button class="btn danger small" data-del-collection="${esc(c.id)}">Удалить</button></div>`;
   }).join('');
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 $('createCollectionBtn').addEventListener('click', async () => {
   if (!currentUser){ openAuth('login'); return; }
@@ -2297,18 +2411,19 @@ async function openCollectionView(collectionId){
   openSheet('sheetCollectionView');
   const { data: items } = await sb.from('collection_items').select('work_id').eq('collection_id', collectionId);
   const ids = (items || []).map(x => x.work_id);
-  if (!ids.length){ $('collectionViewGrid').innerHTML = '<div class="empty"><span class="ico">📁</span>Коллекция пуста</div>'; return; }
+  if (!ids.length){ $('collectionViewGrid').innerHTML = '<div class="empty"><span class="ico">📁</span>Коллекция пуста</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   const { data: works } = await sb.from('works').select('*').in('id', ids);
   $('collectionViewGrid').innerHTML = (works || []).map(w => workCard(w)).join('');
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 
 /* ===== FOLLOWS / ACTIVITY ===== */
 async function renderActivity(){
-  if (!currentUser){ $('activityList').innerHTML = '<div class="empty"><span class="ico">📰</span>Войди, чтобы видеть ленту</div>'; return; }
+  if (!currentUser){ $('activityList').innerHTML = '<div class="empty"><span class="ico">📰</span>Войди, чтобы видеть ленту</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   const ids = [...followingSet, currentUser.id];
   const { data } = await sb.from('activity').select('*').in('user_id', ids).order('created_at', { ascending: false }).limit(60);
   const list = data || [];
-  if (!list.length){ $('activityList').innerHTML = '<div class="empty"><span class="ico">📰</span>Пока нет активности</div>'; return; }
+  if (!list.length){ $('activityList').innerHTML = '<div class="empty"><span class="ico">📰</span>Пока нет активности</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   const users = {}; const uids = [...new Set(list.map(a => a.user_id))];
   const { data: profs } = await sb.from('profiles').select('*').in('id', uids); (profs || []).forEach(p => users[p.id] = p);
   $('activityList').innerHTML = list.map(a => {
@@ -2320,13 +2435,14 @@ async function renderActivity(){
     else if (a.type === 'reaction') text = `${name} поставил реакцию`;
     return `<div class="admin-row" ${a.work_id ? `data-open-work="${esc(a.work_id)}"` : ''} style="cursor:pointer"><div class="grow">${esc(text)}<div style="font-size:11px;color:var(--muted)">${timeAgo(a.created_at)}</div></div></div>`;
   }).join('');
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 
 /* ===== CHALLENGES ===== */
 async function renderChallenges(){
   await loadChallenges();
   const el = $('challengesList');
-  if (!challengesList.length){ el.innerHTML = '<div class="empty"><span class="ico">🎯</span>Сейчас нет активных челленджей</div>'; return; }
+  if (!challengesList.length){ el.innerHTML = '<div class="empty"><span class="ico">🎯</span>Сейчас нет активных челленджей</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   el.innerHTML = challengesList.map(c => {
     return `<div class="card" style="margin-bottom:12px"><div class="card-head"><div class="dot"></div><h2>${esc(c.title)}</h2></div><div style="font-size:13px;color:var(--muted);margin-bottom:8px">${esc(c.description || '')}</div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">До ${esc(fmtDate(c.end_date))} ${c.tag ? '· тег #' + esc(c.tag) : ''}</div><div id="challenge-entries-${esc(c.id)}"></div><div class="form-actions"><button class="btn primary small" data-enter-challenge="${esc(c.id)}">Участвовать</button></div></div>`;
   }).join('');
@@ -2338,6 +2454,7 @@ async function renderChallenges(){
     const { data: works } = await sb.from('works').select('*').in('id', ids).order('likes_count', { ascending: false }).limit(5);
     wrap.innerHTML = `<div class="gallery">${(works || []).map(w => workCard(w)).join('')}</div>`;
   }
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 document.addEventListener('click', async e => {
   const enter = e.target.closest('[data-enter-challenge]');
@@ -2345,7 +2462,6 @@ document.addEventListener('click', async e => {
     if (!currentUser){ openAuth('login'); return; }
     const challengeId = enter.dataset.enterChallenge;
     if (!myWorks.length){ toast('Сначала загрузи работу', 'bad'); return; }
-    const options = myWorks.filter(w => !w.is_draft).map(w => `<option value="${esc(w.id)}">${esc(w.title || 'Без названия')}</option>`).join('');
     const choice = prompt('Выбери работу для участия (введи номер):\n' + myWorks.filter(w => !w.is_draft).map((w, i) => `${i+1}. ${w.title || 'Без названия'}`).join('\n'));
     if (!choice) return;
     const idx = Number(choice) - 1; const picked = myWorks.filter(w => !w.is_draft)[idx]; if (!picked) return;
@@ -2358,12 +2474,13 @@ document.addEventListener('click', async e => {
 async function renderWeekly(){
   await loadWeekly();
   const el = $('weeklyList');
-  if (!weeklyData || !weeklyData.works.length){ el.innerHTML = '<div class="empty"><span class="ico">🗳</span>На этой неделе ещё нет работ</div>'; return; }
+  if (!weeklyData || !weeklyData.works.length){ el.innerHTML = '<div class="empty"><span class="ico">🗳</span>На этой неделе ещё нет работ</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   const winnerId = Object.entries(weeklyData.counts).sort((a, b) => b[1] - a[1])[0]?.[0];
   el.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:10px">Неделя с ${esc(fmtDate(weeklyData.weekStart))}. Выбери одну работу — она получит голос.</div>` + weeklyData.works.map(w => {
     const votes = weeklyData.counts[w.id] || 0; const my = weeklyData.myVote === w.id; const winner = winnerId === w.id && votes > 0;
     return `<div class="admin-row" style="align-items:flex-start"><img src="${esc(w.image_url)}" alt=""><div class="grow"><b>${esc(w.title || 'Без названия')}</b> · ${esc(w.author)}<div style="font-size:11px;color:var(--muted)">Голосов: ${votes}${winner ? ' 🏆' : ''}</div></div><button class="btn ${my ? 'primary' : 'ghost'} small" data-weekly-vote="${esc(w.id)}">${my ? 'Твой голос' : 'Голосовать'}</button></div>`;
   }).join('');
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 document.addEventListener('click', async e => {
   const btn = e.target.closest('[data-weekly-vote]');
@@ -2380,12 +2497,13 @@ document.addEventListener('click', async e => {
 async function renderDuels(){
   await loadDuels();
   const el = $('duelsList');
-  if (!duelsList.length){ el.innerHTML = '<div class="empty"><span class="ico">⚔️</span>Активных дуэлей нет</div>'; return; }
+  if (!duelsList.length){ el.innerHTML = '<div class="empty"><span class="ico">⚔️</span>Активных дуэлей нет</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   el.innerHTML = duelsList.map(d => {
     const wa = findWork(d.work_a_id); const wb = findWork(d.work_b_id);
     if (!wa || !wb) return '';
     return `<div class="card" style="margin-bottom:12px"><div class="card-head"><div class="dot"></div><h2>Дуэль</h2></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><img src="${esc(wa.image_url)}" style="width:100%;border-radius:12px"><div style="font-size:12px;margin-top:6px">${esc(wa.title || 'Работа A')} — ${d.countA} голосов</div><button class="btn ${d.myVote === wa.id ? 'primary' : 'ghost'} small" style="margin-top:6px" data-duel-vote="${esc(d.id)}|${esc(wa.id)}">Голосовать</button></div><div><img src="${esc(wb.image_url)}" style="width:100%;border-radius:12px"><div style="font-size:12px;margin-top:6px">${esc(wb.title || 'Работа B')} — ${d.countB} голосов</div><button class="btn ${d.myVote === wb.id ? 'primary' : 'ghost'} small" style="margin-top:6px" data-duel-vote="${esc(d.id)}|${esc(wb.id)}">Голосовать</button></div></div><div style="font-size:12px;color:var(--muted);margin-top:8px">До ${esc(fmtDate(d.ends_at))}</div></div>`;
   }).join('');
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 document.addEventListener('click', async e => {
   const btn = e.target.closest('[data-duel-vote]');
@@ -2401,12 +2519,13 @@ document.addEventListener('click', async e => {
 /* ===== GAME ===== */
 function startGame(){
   const pool = allWorks.filter(w => w.title || w.author);
-  if (pool.length < 4){ $('gameBody').innerHTML = '<div class="empty">Нужно минимум 4 работы</div>'; return; }
+  if (pool.length < 4){ $('gameBody').innerHTML = '<div class="empty">Нужно минимум 4 работы</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   const w = pool[Math.floor(Math.random() * pool.length)];
   const authors = [...new Set(pool.map(x => x.author || 'Аноним'))].filter(a => a !== (w.author || 'Аноним'));
   const options = [w.author || 'Аноним', ...authors.sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5);
   gameState = { work: w, options, correct: w.author || 'Аноним' };
   $('gameBody').innerHTML = `<div class="game-work"><img src="${esc(w.image_url)}" alt=""></div><div style="font-size:13px;color:var(--muted);margin-top:10px">Кто автор этой работы?</div><div class="game-options">${options.map(a => `<button class="btn ghost" data-game-answer="${esc(a)}">${esc(a)}</button>`).join('')}</div><div id="gameResult" style="margin-top:12px;font-size:14px"></div>`;
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-game-answer]');
@@ -2415,12 +2534,13 @@ document.addEventListener('click', e => {
     $('gameResult').innerHTML = correct ? '<span style="color:#22c55e">✓ Верно!</span> <button class="btn primary small" id="gameNext">Ещё</button>' : `<span style="color:#ef4444">✕ Неверно. Автор: ${esc(gameState.correct)}</span> <button class="btn primary small" id="gameNext">Ещё</button>`;
     $('gameNext').onclick = startGame;
     gameState = null;
+    if (window.renderTwemoji) window.renderTwemoji();
   }
 });
 
 /* ===== EXHIBITIONS ===== */
 async function renderExhibitions(){
-  if (!currentUser){ $('exhibitionsList').innerHTML = '<div class="empty">Войди, чтобы добавлять выставки</div>'; return; }
+  if (!currentUser){ $('exhibitionsList').innerHTML = '<div class="empty">Войди, чтобы добавлять выставки</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   const { data } = await sb.from('exhibitions').select('*').eq('user_id', currentUser.id).order('date', { ascending: true });
   const list = data || [];
   $('exhWork').innerHTML = '<option value="">— без работы —</option>' + myWorks.map(w => `<option value="${esc(w.id)}">${esc(w.title || 'Без названия')}</option>`).join('');
@@ -2437,6 +2557,7 @@ async function renderExhibitions(){
     cells += `<div class="day ${has ? 'has' : ''} ${today ? 'today' : ''}">${d}${has ? '<span class="dot"></span>' : ''}</div>`;
   }
   $('calendarWrap').innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Календарь выставок · ${now.toLocaleString('ru', { month: 'long', year: 'numeric' })}</div><div class="calendar">${cells}</div>`;
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 $('addExhibitionBtn').addEventListener('click', async () => {
   if (!currentUser){ openAuth('login'); return; }
@@ -2454,10 +2575,10 @@ document.addEventListener('click', async e => {
 
 /* ===== CLASSES (TEACHER) ===== */
 async function renderClasses(){
-  if (!currentUser || myProfile?.role !== 'teacher'){ $('classesList').innerHTML = '<div class="empty">Доступно только учителям</div>'; return; }
+  if (!currentUser || myProfile?.role !== 'teacher'){ $('classesList').innerHTML = '<div class="empty">Доступно только учителям</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   const { data: classes } = await sb.from('classes').select('*').eq('teacher_id', currentUser.id).order('created_at', { ascending: false });
   const el = $('classesList');
-  if (!classes || !classes.length){ el.innerHTML = '<div class="empty">Пока нет классов</div>'; return; }
+  if (!classes || !classes.length){ el.innerHTML = '<div class="empty">Пока нет классов</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
   el.innerHTML = '';
   for (const c of classes){
     const { data: members } = await sb.from('class_members').select('user_id').eq('class_id', c.id);
@@ -2465,6 +2586,7 @@ async function renderClasses(){
     const { data: works } = memberIds.length ? await sb.from('works').select('*').in('user_id', memberIds).order('created_at', { ascending: false }).limit(30) : { data: [] };
     el.innerHTML += `<div class="card" style="margin-bottom:12px"><div class="card-head"><div class="dot"></div><h2>${esc(c.name)}</h2></div><div style="font-size:13px;color:var(--muted);margin-bottom:8px">Код для учеников: <b style="color:var(--ink)">${esc(c.code)}</b></div><div style="font-size:12px;color:var(--muted);margin-bottom:8px">Участников: ${memberIds.length}</div><div class="gallery">${(works || []).map(w => workCard(w)).join('')}</div></div>`;
   }
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 $('createClassBtn').addEventListener('click', async () => {
   if (!currentUser || myProfile?.role !== 'teacher'){ toast('Только для учителей', 'bad'); return; }
@@ -2491,7 +2613,7 @@ async function loadAdminTab(tab){
   const body = $('adminBody'); body.innerHTML = '<div class="empty"><span class="ico">⏳</span>Загружаю…</div>';
   if (tab === 'reports'){
     const { data } = await sb.from('reports').select('*').eq('status', 'pending').order('created_at', { ascending: false });
-    if (!data || !data.length){ body.innerHTML = '<div class="empty"><span class="ico">✅</span>Жалоб нет</div>'; return; }
+    if (!data || !data.length){ body.innerHTML = '<div class="empty"><span class="ico">✅</span>Жалоб нет</div>'; if (window.renderTwemoji) window.renderTwemoji(); return; }
     body.innerHTML = `<div class="admin-list">` + data.map(r => `<div class="admin-row"><div class="grow"><b>Жалоба:</b> ${esc(r.reason)}<div style="font-size:11px;color:var(--muted)">${timeAgo(r.created_at)} · работа ${esc(r.work_id.slice(0,8))}…</div></div><button class="btn ghost small" data-open-work="${esc(r.work_id)}">Открыть</button><button class="btn danger small" data-admin-del-work="${esc(r.work_id)}">Удалить</button><button class="btn ghost small" data-admin-dismiss="${esc(r.id)}">Отклонить</button></div>`).join('') + `</div>`;
   } else if (tab === 'works'){
     const { data } = await sb.from('works').select('*').order('created_at', { ascending: false }).limit(50);
@@ -2522,6 +2644,7 @@ async function loadAdminTab(tab){
     body.innerHTML = `<div class="form"><div><label for="adminThemeInput">Тема недели</label><input type="text" id="adminThemeInput" value="${esc(appSettings.theme_of_week || 'Космос')}"></div><div class="form-actions"><button class="btn primary" id="adminSaveTheme">💾 Сохранить</button></div></div>`;
     $('adminSaveTheme').onclick = async () => { const val = $('adminThemeInput').value.trim() || 'Космос'; if (hasProfanity(val)){ toast('🤖 Бот: нецензурная тема', 'bad'); return; } await sb.from('app_settings').update({ value: val }).eq('key', 'theme_of_week'); appSettings.theme_of_week = val; $('themeOfWeek').textContent = val; toast('✓ Тема обновлена', 'good'); };
   }
+  if (window.renderTwemoji) window.renderTwemoji();
 }
 document.addEventListener('click', async e => {
   const delWork = e.target.closest('[data-admin-del-work]');
@@ -2533,7 +2656,7 @@ document.addEventListener('click', async e => {
 });
 
 /* ===== SHEETS ===== */
-function openSheet(id){ document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); $(id).classList.add('open'); $('backdrop').classList.add('open'); document.body.style.overflow = 'hidden'; const map = { sheetWorks: 'works', sheetTop: 'top', sheetMore: 'more', sheetProfile: 'profile' }; document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.panel === map[id])); if (id === 'sheetWorks' && currentUser) loadMyWorks(); }
+function openSheet(id){ document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); $(id).classList.add('open'); $('backdrop').classList.add('open'); document.body.style.overflow = 'hidden'; const map = { sheetWorks: 'works', sheetTop: 'top', sheetMore: 'more', sheetProfile: 'profile' }; document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.panel === map[id])); if (id === 'sheetWorks' && currentUser) loadMyWorks(); if (window.renderTwemoji) window.renderTwemoji(); }
 function closeSheets(){ document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); $('backdrop').classList.remove('open'); document.body.style.overflow = ''; document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active')); }
 document.querySelectorAll('.bottom-nav button').forEach(b => b.addEventListener('click', () => { const map = { works: 'sheetWorks', top: 'sheetTop', more: 'sheetMore', profile: 'sheetProfile' }; const target = map[b.dataset.panel]; if ($(target).classList.contains('open')) closeSheets(); else openSheet(target); }));
 $('backdrop').addEventListener('click', closeSheets);
@@ -2573,6 +2696,7 @@ document.querySelectorAll('[data-more]').forEach(item => item.addEventListener('
     }
   } else { renderAuthState(); renderGallery(); }
   $('app').classList.add('show');
+  if (window.renderTwemoji) window.renderTwemoji();
 })();
 </script>
 </body>
