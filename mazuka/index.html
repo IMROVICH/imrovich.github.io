@@ -62,7 +62,6 @@
   }
   :root[data-mode="light"] body::after{opacity:.18}
 
-  /* ИНТРО */
   #intro{
     position:fixed; inset:0; z-index:2000; display:grid; place-items:center;
     padding:32px; text-align:center;
@@ -149,7 +148,6 @@
   .theme-strip button.dot-color:hover{opacity:.9; transform:scale(1.08)}
   .theme-strip button.dot-color.active{opacity:1; border-color:var(--ink); transform:scale(1.12); box-shadow:0 0 0 4px rgba(var(--accent-glow),.18)}
 
-  /* Баннеры */
   .banner-row{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px}
   @media(max-width:700px){ .banner-row{grid-template-columns:1fr} }
   .banner{
@@ -161,9 +159,7 @@
   .banner h3{margin:0 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); font-weight:800}
   .banner .big{font-size:19px; font-weight:900; letter-spacing:-.3px}
   .banner .sub{font-size:12.5px; color:var(--muted); margin-top:4px}
-  .banner-cover{
-    display:flex; align-items:center; gap:12px; cursor:pointer;
-  }
+  .banner-cover{display:flex; align-items:center; gap:12px; cursor:pointer;}
   .banner-cover img{width:74px; height:56px; border-radius:10px; object-fit:cover; border:1px solid var(--line)}
 
   .card{
@@ -242,7 +238,6 @@
     border:1px solid var(--line); border-radius:11px;
   }
 
-  /* Галерея + фильтры */
   .gallery-head{
     display:flex; align-items:center; justify-content:space-between;
     gap:10px; flex-wrap:wrap; margin:22px 0 12px;
@@ -315,7 +310,6 @@
   .empty{grid-column:1/-1; text-align:center; color:var(--muted); padding:44px 0; font-size:14px}
   .empty .ico{font-size:34px; display:block; margin-bottom:10px; opacity:.45}
 
-  /* Скелетоны */
   .skeleton{
     background:var(--card); border:1px solid var(--line); border-radius:16px;
     overflow:hidden; animation:pulse 1.4s infinite ease-in-out;
@@ -333,7 +327,6 @@
   }
   .setup-warn code{background:rgba(0,0,0,.4); padding:2px 6px; border-radius:5px; font-size:12.5px}
 
-  /* Нижняя навигация */
   .bottom-nav{
     position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom));
     transform:translateX(-50%); display:flex; gap:4px; padding:5px; z-index:60;
@@ -351,7 +344,6 @@
   .bottom-nav button:hover{color:var(--ink)}
   .bottom-nav button.active{color:var(--accent-ink); background:var(--accent); box-shadow:0 8px 26px -8px rgba(var(--accent-glow),.7)}
 
-  /* Шторки */
   .backdrop{
     position:fixed; inset:0; z-index:70; background:rgba(0,0,0,.6);
     backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
@@ -419,7 +411,6 @@
   .lb-name{flex:1; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .lb-val{font-weight:800; color:var(--accent)}
 
-  /* Лайтбокс */
   .lightbox{
     position:fixed; inset:0; z-index:900; display:flex; align-items:center; justify-content:center;
     padding:18px; background:rgba(0,0,0,.86); backdrop-filter:blur(10px);
@@ -458,7 +449,6 @@
   .comment-form{display:flex; gap:8px; margin-top:10px}
   .comment-form input{flex:1}
 
-  /* Админка */
   .admin-tabs{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px}
   .admin-tabs button{
     background:var(--card2); border:1px solid var(--line); color:var(--muted);
@@ -475,7 +465,6 @@
   .admin-row img{width:54px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--line)}
   .admin-row .grow{flex:1; min-width:160px}
 
-  /* Авторизация */
   #authOverlay{
     position:fixed; inset:0; z-index:1200; display:grid; place-items:center;
     padding:18px; background:var(--overlay);
@@ -530,7 +519,6 @@
 </head>
 <body class="intro-lock">
 
-<!-- ИНТРО -->
 <div id="intro">
   <div class="intro-inner">
     <div class="intro-mark">M</div>
@@ -543,7 +531,6 @@
   <button class="skip-intro" id="skipIntro">пропустить →</button>
 </div>
 
-<!-- АВТОРИЗАЦИЯ -->
 <div id="authOverlay" hidden>
   <div class="auth-card">
     <div class="auth-logo">M</div>
@@ -575,7 +562,6 @@
   </div>
 </div>
 
-<!-- ПРИЛОЖЕНИЕ -->
 <div id="app">
   <div class="wrap">
     <header>
@@ -608,7 +594,6 @@
       <button class="dot-color" data-accent="cyan"   style="--c:#22d3ee" title="Голубой"></button>
     </div>
 
-    <!-- Конкурс + работа дня -->
     <div class="banner-row">
       <div class="banner">
         <h3>🏆 Тема недели</h3>
@@ -628,7 +613,6 @@
       </div>
     </div>
 
-    <!-- ЗАГРУЗКА -->
     <section class="card">
       <div class="card-head">
         <div class="dot"></div>
@@ -691,7 +675,6 @@
       </div>
     </section>
 
-    <!-- ГАЛЕРЕЯ -->
     <div class="gallery-head">
       <h2>Галерея работ</h2>
     </div>
@@ -731,7 +714,6 @@
 
 <div class="backdrop" id="backdrop"></div>
 
-<!-- МОИ РАБОТЫ -->
 <div class="sheet" id="sheetWorks">
   <div class="sheet-inner">
     <div class="sheet-handle"></div>
@@ -747,7 +729,6 @@
   </div>
 </div>
 
-<!-- РЕЙТИНГ -->
 <div class="sheet" id="sheetTop">
   <div class="sheet-inner">
     <div class="sheet-handle"></div>
@@ -762,7 +743,6 @@
   </div>
 </div>
 
-<!-- ПРОФИЛЬ -->
 <div class="sheet" id="sheetProfile">
   <div class="sheet-inner">
     <div class="sheet-handle"></div>
@@ -822,7 +802,6 @@
   </div>
 </div>
 
-<!-- ПУБЛИЧНЫЙ ПРОФИЛЬ -->
 <div class="sheet" id="sheetPublicProfile">
   <div class="sheet-inner">
     <div class="sheet-handle"></div>
@@ -834,7 +813,6 @@
   </div>
 </div>
 
-<!-- УВЕДОМЛЕНИЯ -->
 <div class="sheet" id="sheetNotifications">
   <div class="sheet-inner">
     <div class="sheet-handle"></div>
@@ -847,7 +825,6 @@
   </div>
 </div>
 
-<!-- АДМИНКА -->
 <div class="sheet" id="sheetAdmin">
   <div class="sheet-inner">
     <div class="sheet-handle"></div>
@@ -865,7 +842,6 @@
   </div>
 </div>
 
-<!-- ЛАЙТБОКС -->
 <div class="lightbox" id="lightbox">
   <div class="lb-card">
     <div class="lb-grid">
@@ -933,29 +909,41 @@ function toast(msg, kind){
 }
 
 /* Бот-модератор на клиенте (дублирует серверный триггер) */
-const EN_RE = /\b(fuck|fucking|shit|bitch|cunt|dick|pussy|whore|slut|asshole|nigger|faggot|bastard|porn|sex)\w*/i;
+const EN_RE = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|dick|dicks|dickhead\w*|pussy|pussies|whore\w*|slut|sluts|slutty|asshole\w*|ass|asses|nigg\w*|fag\w*|bastard\w*|porn\w*)\b/i;
 const PREFIXES = ['за','на','по','вы','у','про','пере','объ','отъ','разъ','подъ','при','недо','до','взъ','изъ','въ','съ'];
+
 function ruBad(word){
   if (!word) return false;
   const w = word.toLowerCase();
-  if (/ху[йеёяию]/.test(w) || w.includes('хуйн')) return true;
+
+  if (/ху[йеёяию]/.test(w) || w.includes('хуйн') || w.startsWith('хуяк') || w.startsWith('хуяч')) return true;
   if (w.includes('пизд')) return true;
   if (w.includes('бляд') || w.includes('блят')) return true;
   if (w === 'бля') return true;
   if (/сук(а|и|у|ин)/.test(w)) return true;
-  if (w.startsWith('муд') && /[аио]/.test(w[3] || '')) return true;
-  if (w.includes('гандон') || w.includes('гондон')) return true;
-  if (w.includes('залуп')) return true;
-  if (w.includes('дроч')) return true;
-  if (w.includes('пидор') || w.includes('пидар') || w.includes('педик')) return true;
-  if (w.includes('тварь') || w.includes('мраз')) return true;
-  if (w.includes('херн') || w === 'хер') return true;
+  if (/^муд[аио]/.test(w)) return true;
+  if (w.startsWith('гандон') || w.startsWith('гондон')) return true;
+  if (w.startsWith('залуп') || w.startsWith('дроч')) return true;
+  if (w.startsWith('пидор') || w.startsWith('пидар') || w.startsWith('педик')) return true;
+  if (w.startsWith('тварь') || w.startsWith('твари') || w.startsWith('мраз')) return true;
+
+  if (w === 'хер' || w.startsWith('херн') || w.startsWith('херов') || w.startsWith('херня') || w.startsWith('хернут') || w.startsWith('херовин') || w.startsWith('хернятин')) return true;
+
+  if (w.startsWith('говн')) return true;
+  if (w === 'манда' || w.startsWith('мандавош') || w.startsWith('мандавох')) return true;
+  if (w.startsWith('жоп')) return true;
+  if (w.startsWith('сран') || w.startsWith('срач') || w.startsWith('срать') || w.startsWith('срачк') || w.startsWith('сраны') || w.startsWith('сранин')) return true;
+  if (w.startsWith('бзд') || w.startsWith('перд')) return true;
+  if (w.startsWith('шлюх') || w.startsWith('порн')) return true;
+
   if (w.startsWith('еб') || w.startsWith('ёб')) return true;
   for (const p of PREFIXES){
     if (w.startsWith(p + 'еб') || w.startsWith(p + 'ёб')) return true;
   }
+
   return false;
 }
+
 function hasProfanity(text){
   const t = String(text || '').toLowerCase();
   if (!t.trim()) return false;
@@ -994,7 +982,7 @@ introTimer = setTimeout(endIntro, INTRO_MS - 500);
 $('skipIntro').addEventListener('click', endIntro);
 
 /* ============================================================
-   ТЕМЫ: ЦВЕТ + СВЕТЛАЯ/ТЁМНАЯ
+   ТЕМЫ
    ============================================================ */
 const ACCENT_KEY = 'mazuka_accent_v1';
 const MODE_KEY = 'mazuka_mode_v1';
@@ -1035,7 +1023,6 @@ $('modeToggle').addEventListener('click', () => {
   setMode(m);
 })();
 
-/* PWA manifest */
 (function addManifest(){
   try {
     const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#a855f7"/><text x="50" y="68" text-anchor="middle" font-family="Arial" font-weight="900" font-size="48" fill="#fff">M</text></svg>`;
@@ -1071,9 +1058,6 @@ let currentFilter = { search: '', category: '', school: '', sort: 'new', favOnly
 let currentLightboxWorkId = null;
 let loading = true;
 
-/* ============================================================
-   ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ
-   ============================================================ */
 function usernameToEmail(u){
   return u.toLowerCase().replace(/[^a-z0-9_.]/g, '') + '@mazuka.local';
 }
@@ -1542,7 +1526,6 @@ function renderMyWorks(){
   el.innerHTML = myWorks.map(w => workCard(w, { deletable: true })).join('');
 }
 
-/* Фильтры */
 $('searchInput').addEventListener('input', e => { currentFilter.search = e.target.value; renderGallery(); });
 $('filterCategory').addEventListener('change', e => { currentFilter.category = e.target.value; renderGallery(); });
 $('sortSelect').addEventListener('change', e => { currentFilter.sort = e.target.value; renderGallery(); });
@@ -1555,7 +1538,7 @@ $('favOnlyBtn').addEventListener('click', () => {
 });
 
 /* ============================================================
-   БАННЕРЫ: ТЕМА НЕДЕЛИ + РАБОТА ДНЯ
+   БАННЕРЫ
    ============================================================ */
 function renderBanners(){
   const sorted = allWorks.slice().sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
@@ -1683,7 +1666,7 @@ document.addEventListener('click', async e => {
 });
 
 /* ============================================================
-   ЛАЙТБОКС + КОММЕНТАРИИ + QR + ЖАЛОБА
+   ЛАЙТБОКС
    ============================================================ */
 function openLightbox(workId){
   const w = allWorks.find(x => x.id === workId);
@@ -1707,7 +1690,6 @@ function openLightbox(workId){
   renderLightboxComments(w);
   loadComments(workId);
 
-  // Инкремент просмотра (1 раз за сессию)
   if (!w._viewed){
     w._viewed = true;
     w.views = (w.views || 0) + 1;
@@ -1715,7 +1697,6 @@ function openLightbox(workId){
     const lv = $('lbViews'); if (lv) lv.textContent = w.views;
   }
 
-  // Обновление URL
   const url = new URL(location.href);
   url.searchParams.set('work', workId);
   history.replaceState(null, '', url.toString());
@@ -1800,7 +1781,6 @@ async function loadComments(workId){
   renderComments(workId);
 }
 function renderComments(workId){
-  const w = allWorks.find(x => x.id === workId);
   const listEl = $('lbCommentsList');
   const cnt = $('lbCommentsCount');
   if (cnt) cnt.textContent = currentComments.length;
@@ -1913,7 +1893,7 @@ async function openPublicProfile(userId){
 }
 
 /* ============================================================
-   ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ + АВАТАРКА + ЭКСПОРТ + ДОСТИЖЕНИЯ
+   ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ
    ============================================================ */
 function fillProfile(){
   if (!myProfile) return;
@@ -2259,7 +2239,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(
     await Promise.all([loadSettings(), loadWorks(), loadInteractions(), loadMyWorks(), loadNotifications()]);
     renderGallery();
 
-    // Deep link ?work=id
     const params = new URLSearchParams(location.search);
     const workParam = params.get('work');
     if (workParam){
