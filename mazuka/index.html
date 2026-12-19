@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-accent="purple" data-mode="dark">
+<html lang="ru" data-accent="purple">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -11,21 +11,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
-  :root, :root[data-mode="dark"]{
+  :root{
     --bg:#050505; --card:rgba(18,18,18,.75); --card2:#1a1a1a;
     --ink:#f5f5f5; --muted:#8a8a8a; --dim:#5a5a5a;
     --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.16);
     --accent:#a855f7; --accent-glow:168,85,247; --accent-ink:#fff;
     --r:18px; --card-shadow:0 20px 50px -20px rgba(0,0,0,.85);
     --overlay:rgba(0,0,0,.75);
-  }
-  :root[data-mode="light"]{
-    --bg:#f6f5fb; --card:rgba(255,255,255,.82); --card2:#ffffff;
-    --ink:#15121c; --muted:#5f5a70; --dim:#8d88a0;
-    --line:rgba(20,15,35,.09); --line-strong:rgba(20,15,35,.18);
-    --accent-ink:#fff;
-    --card-shadow:0 20px 50px -24px rgba(30,20,60,.25);
-    --overlay:rgba(20,10,40,.45);
   }
   :root[data-accent="purple"]{ --accent:#a855f7; --accent-glow:168,85,247; }
   :root[data-accent="red"]   { --accent:#ef4444; --accent-glow:239,68,68; }
@@ -39,14 +31,16 @@
   [hidden]{display:none !important}
   html,body{margin:0;padding:0}
   body{
-    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-family:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,
+      "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla","EmojiOne Color","Android Emoji",sans-serif;
     background:var(--bg); color:var(--ink); line-height:1.55;
     -webkit-font-smoothing:antialiased; min-height:100vh;
     overflow-x:hidden; position:relative; transition:background .35s ease, color .35s ease;
     padding-bottom:calc(96px + env(safe-area-inset-bottom));
   }
   h1, h2, h3, .logo, .intro-text, .auth-card h1, .big {
-    font-family:"Unbounded","Manrope",system-ui,sans-serif;
+    font-family:"Unbounded","Manrope",system-ui,
+      "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla","EmojiOne Color","Android Emoji",sans-serif;
     letter-spacing:-.5px;
   }
   body.intro-lock{overflow:hidden}
@@ -249,7 +243,6 @@
   input:focus, textarea:focus, select:focus{ border-color:var(--accent); box-shadow:0 0 0 4px rgba(var(--accent-glow),.16) }
   input.err, textarea.err{ border-color:#ef4444; box-shadow:0 0 0 4px rgba(239,68,68,.14) }
   input[type="date"]{color-scheme:dark}
-  :root[data-mode="light"] input[type="date"]{color-scheme:light}
   .form-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:4px}
   .bot-note{
     font-size:12.5px; color:var(--muted); display:flex; align-items:center; gap:7px;
@@ -727,7 +720,7 @@
     backdrop-filter:blur(18px);
   }
   .reaction-popover button{
-    background:none; border:none; cursor:pointer; font-size:20px; padding:6px 8px;
+    background:none; border:none; cursor:pointer; padding:6px 8px;
     border-radius:10px; font-family:inherit; transition:.15s; display:flex; flex-direction:column;
     align-items:center; gap:2px; color:var(--muted); font-size:11px;
   }
@@ -837,8 +830,7 @@
         <p>выставляй свои творческие работы</p>
       </div>
       <div class="head-actions">
-        <button class="icon-btn" id="modeToggle" title="Светлая / тёмная тема">☀️</button>
-        <button class="icon-btn" id="notifBtn" title="Уведомления" hidden>
+        <button class="icon-btn" id="notifBtn" data-tooltip="Уведомления" hidden>
           🔔<span class="badge-dot" id="notifCount" hidden>0</span>
         </button>
         <div id="headerAuth"></div>
@@ -1406,35 +1398,19 @@
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.1.0';
 const VERSION_KEY = 'mazuka_version_v1';
 const ONBOARD_KEY = 'mazuka_onboarded_v1';
 
 const CHANGELOG = [
   {
-    version: '3.0.0',
-    title: 'Большое обновление',
-    emoji: '🚀',
+    version: '3.1.0',
+    title: 'Эмодзи и тёмная тема',
+    emoji: '🖤',
     items: [
-      'Удалено всё про школы',
-      'Реакции вместо лайков (5 эмодзи)',
-      'Вложенные комментарии и @упоминания',
-      'Подписки на авторов и лента',
-      'Коллекции и подборки',
-      'Репост работ',
-      'Теги и облако тегов',
-      'Черновики и приватные работы',
-      'Челленджи с датами',
-      'Голосование недели',
-      'Дуэли работ',
-      'Мини-игра «Угадай автора»',
-      'Поиск по цвету',
-      'Рисование прямо на сайте',
-      'Обложка профиля, расширенная статистика',
-      'Календарь выставок',
-      'Учительские аккаунты и классы',
-      'ИИ-советник по работе',
-      'Автопереключение темы по времени суток'
+      'Убрана светлая тема — теперь всегда тёмная',
+      'Шрифт эмодзи стал единообразным на разных устройствах',
+      'Убран переключатель темы из шапки'
     ]
   }
 ];
@@ -1548,21 +1524,10 @@ $('skipIntro').addEventListener('click', endIntro);
 function handleFirstVisit(){ let onboarded = null, storedVersion = null; try { onboarded = localStorage.getItem(ONBOARD_KEY); storedVersion = localStorage.getItem(VERSION_KEY); } catch(e){} if (!onboarded) showOnboarding(); else if (storedVersion !== APP_VERSION) showChangelog(); }
 
 const ACCENT_KEY = 'mazuka_accent_v1';
-const MODE_KEY = 'mazuka_mode_v1';
-const MODE_MANUAL_KEY = 'mazuka_mode_manual_v1';
 const THEME_COLORS = { purple:'#a855f7', red:'#ef4444', orange:'#f97316', green:'#22c55e', yellow:'#eab308', blue:'#3b82f6', cyan:'#22d3ee' };
 function setAccent(a){ if (!THEME_COLORS[a]) a = 'purple'; document.documentElement.setAttribute('data-accent', a); try { localStorage.setItem(ACCENT_KEY, a); } catch(e){} document.querySelectorAll('.theme-strip .dot-color').forEach(b => b.classList.toggle('active', b.dataset.accent === a)); const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', THEME_COLORS[a]); }
-function setMode(m){ if (m !== 'light') m = 'dark'; document.documentElement.setAttribute('data-mode', m); try { localStorage.setItem(MODE_KEY, m); } catch(e){} $('modeToggle').textContent = m === 'light' ? '🌙' : '☀️'; }
 document.querySelectorAll('.theme-strip .dot-color').forEach(b => b.addEventListener('click', () => setAccent(b.dataset.accent)));
-$('modeToggle').addEventListener('click', () => { const cur = document.documentElement.getAttribute('data-mode') || 'dark'; setMode(cur === 'dark' ? 'light' : 'dark'); try { localStorage.setItem(MODE_MANUAL_KEY, '1'); } catch(e){} });
-(function initThemes(){
-  let a = 'purple', m = 'dark', manual = false;
-  try { a = localStorage.getItem(ACCENT_KEY) || 'purple'; m = localStorage.getItem(MODE_KEY) || ''; manual = !!localStorage.getItem(MODE_MANUAL_KEY); } catch(e){}
-  setAccent(a);
-  if (!manual || !m){ const h = new Date().getHours(); m = (h >= 6 && h < 18) ? 'light' : 'dark'; }
-  setMode(m);
-  setInterval(() => { try { if (!localStorage.getItem(MODE_MANUAL_KEY)){ const h = new Date().getHours(); setMode((h >= 6 && h < 18) ? 'light' : 'dark'); } } catch(e){} }, 60000);
-})();
+(function initThemes(){ let a = 'purple'; try { a = localStorage.getItem(ACCENT_KEY) || 'purple'; } catch(e){} setAccent(a); })();
 
 (function addManifest(){
   try {
@@ -1583,7 +1548,7 @@ let currentLightboxWorkId = null, currentLightboxIndex = -1;
 let loading = true, unlockedAchievements = new Set(), achievementsLoadedOnce = false;
 let followsSet = new Set(), followingSet = new Set();
 let myCollections = [], challengesList = [], weeklyData = null, duelsList = [];
-let extraWork = null; // для прямых ссылок на приватные
+let extraWork = null;
 let replyParentId = null;
 let gameState = null;
 
@@ -2008,7 +1973,6 @@ async function toggleReaction(workId, type){
     const { error } = await sb.from('reactions').insert({ work_id: workId, user_id: currentUser.id, type });
     if (error){ myReactions.delete(key); toast('Не удалось поставить реакцию', 'bad'); }
   }
-  // обновим локально
   w.reactions_count = w.reactions_count || {};
   const cur = Number(w.reactions_count[type] || 0);
   w.reactions_count[type] = Math.max(0, cur + (myReactions.has(key) ? 1 : -1));
@@ -2064,10 +2028,8 @@ $('lbNext').addEventListener('click', e => { e.stopPropagation(); navigateLightb
 function refreshLightboxStats(){
   const w = findWork(currentLightboxWorkId); if (!w) return;
   const mine = currentUser && w.user_id === currentUser.id;
-  // реакции
   $('lbReactions').innerHTML = REACTION_TYPES.map(t => { const cnt = Number((w.reactions_count || {})[t] || 0); const active = myReactions.has(w.id + '|' + t); return `<button class="reaction-btn ${active ? 'active' : ''}" data-lb-reaction="${esc(t)}">${t} ${cnt}</button>`; }).join('');
   $('lbReactions').querySelectorAll('[data-lb-reaction]').forEach(b => b.onclick = () => toggleReaction(w.id, b.dataset.lbReaction));
-  // избранное
   const faved = favSet.has(w.id);
   $('lbActions').innerHTML = `
     <button class="btn ${faved ? 'primary' : 'ghost'} small" id="lbFavBtn">⭐ ${faved ? 'В избранном' : 'В избранное'}</button>
@@ -2176,7 +2138,6 @@ $('commentForm').addEventListener('submit', async e => {
   const author = currentAuthorName();
   const ins = await sb.from('comments').insert({ work_id: currentLightboxWorkId, user_id: currentUser.id, author, text: text.slice(0, 300), parent_id: replyParentId }).select().single();
   if (ins.error){ toast('Не удалось отправить: ' + ins.error.message, 'bad'); return; }
-  // упоминания
   const mentions = [...new Set((text.match(/@([a-z0-9_.]+)/gi) || []).map(m => m.slice(1).toLowerCase()))];
   for (const un of mentions){
     if (un === profileLogin(myProfile)) continue;
@@ -2464,10 +2425,9 @@ async function renderExhibitions(){
   const list = data || [];
   $('exhWork').innerHTML = '<option value="">— без работы —</option>' + myWorks.map(w => `<option value="${esc(w.id)}">${esc(w.title || 'Без названия')}</option>`).join('');
   $('exhibitionsList').innerHTML = list.length ? list.map(x => `<div class="admin-row"><div class="grow"><b>${esc(x.title)}</b> · ${esc(fmtDate(x.date))}${x.location ? ' · ' + esc(x.location) : ''}</div><button class="btn danger small" data-del-exh="${esc(x.id)}">Удалить</button></div>`).join('') : '<div class="empty">Пока нет выставок</div>';
-  // календарь текущего месяца
   const now = new Date(); const y = now.getFullYear(); const m = now.getMonth();
   const first = new Date(y, m, 1); const daysInMonth = new Date(y, m + 1, 0).getDate();
-  const startDay = (first.getDay() + 6) % 7; // понедельник = 0
+  const startDay = (first.getDay() + 6) % 7;
   const exDates = new Set(list.map(x => x.date));
   let cells = '';
   for (let i = 0; i < startDay; i++) cells += '<div class="day empty"></div>';
