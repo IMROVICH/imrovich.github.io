@@ -6,6 +6,7 @@
 <title>НДЗ — ответ по номеру</title>
 <meta name="theme-color" content="#050505">
 <script src="https://js.puter.com/v2/"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.0/dist/purify.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
@@ -355,7 +356,7 @@
           <option value="Ладыженская">Ладыженская</option>
           <option value="Мерзляк">Мерзляк</option>
           <option value="Макарычев">Макарычев</option>
-          <option value="Пёрышкин">Перышкин</option>
+          <option value="Пёрышкин">Пёрышкин</option>
           <option value="Никольский">Никольский</option>
           <option value="Петерсон">Петерсон</option>
           <option value="другой">Другой</option>
@@ -454,6 +455,85 @@ function escapeHtml(s){
     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 
+/* ============ SUPABASE (общий кэш) ============ */
+const SUPABASE_URL = "https://nkkyoiysgjadxxsycxpt.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ra3lvaXlzZ2phZHh4c3ljeHB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDUyOTAsImV4cCI6MjExMzQyMTI5MH0.9wE84o0Pech3e49wGm_UFz0MyYWjhBBtY4dLuLM_yps";
+
+let supabase = null;
+try {
+  if (window.supabase) {
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  } else {
+    console.warn("Supabase JS не загрузился — общий кэш отключён");
+  }
+} catch (e) { console.warn("Supabase init:", e); }
+
+function simpleHash(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+}
+
+function solutionKey(subject, grade, book, num, taskText) {
+  const txt = (taskText || "").trim();
+  return `${subject}|${grade}|${book}|${num || ""}|${txt.length}|${simpleHash(txt)}`;
+}
+
+async function supabaseGetSolution(key) {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from("solutions")
+      .select("body, answer, source_url, source_label, confidence, updated_at")
+      .eq("key", key)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data || !data.answer) return null;
+    return {
+      body: data.body || "",
+      answer: data.answer,
+      sourceUrl: data.source_url || "",
+      sourceLabel: data.source_label || "Supabase",
+      confidence: data.confidence || null,
+      insufficient: false
+    };
+  } catch (e) {
+    logError("supabaseGetSolution", e);
+    return null;
+  }
+}
+
+async function supabaseSaveSolution(key, res, meta) {
+  if (!supabase || !res?.answer) return;
+  if (res.insufficient || /НЕ НАЙДЕНО/i.test(res.raw || "")) return;
+  try {
+    const { error } = await supabase
+      .from("solutions")
+      .upsert({
+        key,
+        subject: meta.subject,
+        grade: String(meta.grade),
+        book: meta.book,
+        num: meta.num || "",
+        body: (res.body || "").slice(0, 20000),
+        answer: String(res.answer).slice(0, 1000),
+        source_url: meta.sourceUrl || "",
+        source_label: meta.sourceLabel || "",
+        confidence: meta.confidence || null,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "key", ignoreDuplicates: true });
+    if (error) throw error;
+  } catch (e) {
+    logError("supabaseSaveSolution", e);
+  }
+}
+
 /* ============ КЛЮЧИ STORAGE ============ */
 const ERR_KEY       = "ndz_errors_v1";
 const MODEL_KEY     = "ndz_model_v1";
@@ -527,7 +607,8 @@ function showStats(){
   const s = statsGet();
   const lines = [
     `Запросов: ${s.solved || 0}`,
-    `Из кэша: ${s.from_cache || 0}`,
+    `Из локального кэша: ${s.from_cache || 0}`,
+    `Из общего кэша (Supabase): ${s.from_supabase || 0}`,
     `Найдено: ${s.found || 0}`,
     `Не найдено: ${s.not_found || 0}`,
     `Проверок: ${s.verifies || 0}`,
@@ -564,12 +645,9 @@ function setBusy(v){
   if (wrap) wrap.style.display = v ? "" : "none";
 }
 
-/* ============ КЭШ ОТВЕТОВ (LRU) ============ */
+/* ============ ЛОКАЛЬНЫЙ КЭШ (LRU) ============ */
 const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 const CACHE_MAX = 150;
-function cacheKeyOf(subject, grade, book, num, taskText){
-  return [subject, grade, book, num || "", (taskText || "").trim().slice(0, 200)].join("|");
-}
 function cacheGet(key){
   try {
     const arr = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
@@ -591,10 +669,11 @@ function cacheSet(key, data){
   } catch {}
 }
 function sanitizeForCache(res){
-  return { body: res.body || "", answer: res.answer || "", insufficient: !!res.insufficient };
+  return { body: res.body || "", answer: res.answer || "", insufficient: !!res.insufficient,
+    sourceUrl: res.sourceUrl || "", sourceLabel: res.sourceLabel || "" };
 }
 
-/* ============ КЭШ HTML ============ */
+/* ============ HTML КЭШ ============ */
 const HTML_CACHE_TTL = 24 * 60 * 60 * 1000;
 function htmlCacheGet(url){
   try {
@@ -916,14 +995,7 @@ async function askEnsemble(prompt){
   let confidence = "low";
   if (unique.length === 1 && answers.length >= 2) confidence = "high";
   if (unique.length === 1 && answers.length === 1) confidence = "medium";
-  return {
-    best: parsed[0],
-    all: parsed,
-    answers,
-    confidence,
-    conflict: unique.length > 1,
-    variants: unique.length
-  };
+  return { best: parsed[0], all: parsed, answers, confidence, conflict: unique.length > 1, variants: unique.length };
 }
 
 /* ============ ПАРСЕР ОТВЕТА ============ */
@@ -1044,7 +1116,8 @@ function renderResult(res, meta = {}){
   const bodyHtml = res.body ? `<div class="result-body md-body">${renderMarkdown(res.body)}</div>` : "";
   const answerInline = res.answer ? `<div class="answer-inline md-body">Ответ: ${renderMarkdown(res.answer)}</div>` : "";
   const sourceHtml = meta.sourceUrl
-    ? `<div class="source-foot">Источник: <a href="${meta.sourceUrl}" target="_blank" rel="noopener">${escapeHtml(meta.sourceLabel || meta.sourceUrl)}</a></div>` : "";
+    ? `<div class="source-foot">Источник: <a href="${meta.sourceUrl}" target="_blank" rel="noopener">${escapeHtml(meta.sourceLabel || meta.sourceUrl)}</a></div>`
+    : (meta.sourceLabel ? `<div class="source-foot">Источник: ${escapeHtml(meta.sourceLabel)}</div>` : "");
   const confidenceBadge = meta.confidence === "high"
     ? `<span style="color:var(--muted);font-size:11px" title="Ensemble согласен">✓✓</span>`
     : meta.confidence === "low" && meta.conflict
@@ -1455,7 +1528,7 @@ async function solve(){
   const taskText= $("taskText").value.trim();
   const hasPhoto = !!currentPhotoBase64;
 
-  // авто-детект номера, если он не указан, но есть текст
+  // авто-детект номера
   if (!numRaw && taskText && !hasPhoto){
     const detected = extractNumberFromText(taskText);
     if (detected){ numRaw = detected; $("taskNum").value = detected; }
@@ -1465,8 +1538,11 @@ async function solve(){
     return;
   }
 
-  // кэш (только для не-фото запросов)
-  const ck = !hasPhoto ? cacheKeyOf(subject, grade, book, numRaw, taskText) : null;
+  // ключ кэша: используем, если есть номер ИЛИ текст (фото-онли пропускаем)
+  const useCache = !hasPhoto || !!taskText;
+  const ck = useCache ? solutionKey(subject, grade, book, numRaw, taskText) : null;
+
+  // 1. Локальный кэш
   if (ck){
     const cached = cacheGet(ck);
     if (cached){
@@ -1475,7 +1551,7 @@ async function solve(){
       renderResult(cached, {
         subject, grade, book, num: numRaw,
         sourceUrl: cached.sourceUrl || "",
-        sourceLabel: (cached.sourceLabel || "") + " (из кэша)",
+        sourceLabel: (cached.sourceLabel || "кэш") + " (из кэша)",
         taskText,
         fromCache: true
       });
@@ -1485,13 +1561,39 @@ async function solve(){
 
   setBusy(true);
   progressSet(5);
-  renderLoading("Подготавливаю поиск…");
-  statsInc("solved");
+  renderLoading("Проверяю…");
 
   try {
-    await ensureAuth();
+    // 2. Авторизация Puter (не критично, если упадёт)
+    try { await ensureAuth(); } catch(e){ logError("ensureAuth", e); }
     if (currentCancel) return;
+
+    // 3. Общий кэш Supabase
+    if (ck && supabase){
+      renderLoading("Проверяю общий кэш…");
+      try {
+        const remote = await supabaseGetSolution(ck);
+        if (currentCancel) return;
+        if (remote){
+          cacheSet(ck, sanitizeForCache(remote));
+          statsInc("from_supabase");
+          progressSet(100);
+          renderResult(remote, {
+            subject, grade, book, num: numRaw,
+            sourceUrl: remote.sourceUrl,
+            sourceLabel: (remote.sourceLabel || "Supabase") + " (общий кэш)",
+            taskText,
+            confidence: remote.confidence,
+            fromSupabase: true
+          });
+          return;
+        }
+      } catch(e){ logError("supabase pre-check", e); }
+    }
+
+    statsInc("solved");
     progressSet(10);
+    renderLoading("Подготавливаю поиск…");
 
     /* ---------- ФОТО ---------- */
     if (hasPhoto){
@@ -1516,6 +1618,7 @@ ${PROMPT_STYLE}`;
         if (res){
           progressSet(100);
           statsInc("found");
+          // Vision-результат в Supabase не сохраняем (зависит от фото)
           renderResult(res, { subject, grade, book, num: numRaw, taskText, sourceLabel: "Фото" });
           if (shouldDeepThink() && res.answer) setTimeout(() => verifyAnswer(null, true), 200);
           return;
@@ -1537,7 +1640,13 @@ ${PROMPT_STYLE}`;
         if (res){
           progressSet(100);
           statsInc("found");
-          if (ck) cacheSet(ck, sanitizeForCache(res));
+          if (ck){
+            cacheSet(ck, sanitizeForCache(res));
+            await supabaseSaveSolution(ck, res, {
+              subject, grade, book, num: numRaw,
+              sourceLabel: "ИИ (текст)"
+            });
+          }
           renderResult(res, { subject, grade, book, num: numRaw, taskText, sourceLabel: "ИИ (текст)" });
           if (shouldDeepThink() && res.answer) setTimeout(() => verifyAnswer(null, true), 200);
           return;
@@ -1607,8 +1716,16 @@ ${PROMPT_STYLE}`;
         if (res && !/НЕ НАЙДЕНО/i.test(res.raw)){
           progressSet(100);
           statsInc("found");
-          if (ck) cacheSet(ck, { ...sanitizeForCache(res), sourceUrl: collected[0].url, sourceLabel: collected.map(c => c.label).join(", ") });
-          found = { res, sourceUrl: collected[0].url, sourceLabel: collected.map(c => c.label).join(", ") };
+          const label = collected.map(c => c.label).join(", ");
+          if (ck){
+            cacheSet(ck, { ...sanitizeForCache(res), sourceUrl: collected[0].url, sourceLabel: label });
+            await supabaseSaveSolution(ck, res, {
+              subject, grade, book, num: numRaw,
+              sourceUrl: collected[0].url,
+              sourceLabel: label
+            });
+          }
+          found = { res, sourceUrl: collected[0].url, sourceLabel: label };
         }
       }
     }
