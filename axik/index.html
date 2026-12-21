@@ -174,7 +174,7 @@
   .typing i:nth-child(2){animation-delay:.2s}
   .typing i:nth-child(3){animation-delay:.4s}
   @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
-  .stream-text{white-space:pre-wrap}
+  .stream-text{white-space:normal}
 
   /* welcome */
   .welcome{margin:auto;text-align:center;max-width:520px;padding:20px;animation:fadeUp .4s ease both}
@@ -279,8 +279,12 @@
   .md-body table{border-collapse:collapse;margin:10px 0;font-size:14px;display:block;overflow-x:auto}
   .md-body th,.md-body td{border:1px solid var(--line);padding:6px 10px;text-align:left}
   .md-body th{background:var(--code-bg);font-weight:700}
-  .md-body .katex{color:var(--ink)}
-  .md-body .katex-display{margin:10px 0}
+  .md-body .katex{color:var(--ink);font-size:1.02em}
+  .md-body .katex-display{display:block;margin:12px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+  .md-body .math-fallback{
+    font-family:ui-monospace,Menlo,monospace;
+    background:var(--code-bg);padding:2px 6px;border-radius:5px;
+  }
 
   /* ===== modal / settings ===== */
   .modal{
@@ -553,20 +557,109 @@ function toast(msg){
   toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
 }
 
-/* ===== markdown + math ===== */
+/* ============================================================
+   MARKDOWN + KATEX (защищённый рендер)
+   ============================================================ */
+function katexHtml(tex, displayMode){
+  const clean = String(tex ?? '').trim();
+  if (!clean) return '';
+  if (window.katex && typeof katex.renderToString === 'function'){
+    try {
+      return katex.renderToString(clean, {
+        displayMode: !!displayMode,
+        throwOnError: false,
+        strict: 'ignore',
+        trust: false
+      });
+    } catch (e) {
+      logError('katex', e);
+    }
+  }
+  const delim = displayMode ? '$$' : '\\(';
+  const end = displayMode ? '$$' : '\\)';
+  return `<span class="math-fallback">${escapeHtml(delim + clean + end)}</span>`;
+}
+
 function renderMarkdown(md){
   if (!md) return '';
+  let text = String(md);
+
+  const codeStore = [];
+  const mathStore = [];
+
+  /* 1. Код (сначала, чтобы формулы внутри кода не трогались) */
+  text = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_m, lang, code) => {
+    const i = codeStore.length;
+    codeStore.push({ inline: false, lang, code });
+    return `AXIKCODEBLOCK${i}X`;
+  });
+  text = text.replace(/`([^`\n]+)`/g, (_m, code) => {
+    const i = codeStore.length;
+    codeStore.push({ inline: true, code });
+    return `AXIKINLINECODE${i}X`;
+  });
+
+  /* 2. Блочные формулы */
+  text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_m, tex) => {
+    const i = mathStore.length;
+    mathStore.push(katexHtml(tex, true));
+    return `AXIKMATH${i}X`;
+  });
+  text = text.replace(/\\\[([\s\S]*?)\\\]/g, (_m, tex) => {
+    const i = mathStore.length;
+    mathStore.push(katexHtml(tex, true));
+    return `AXIKMATH${i}X`;
+  });
+
+  /* 3. Инлайн-формулы */
+  text = text.replace(/\\\(([\s\S]*?)\\\)/g, (_m, tex) => {
+    const i = mathStore.length;
+    mathStore.push(katexHtml(tex, false));
+    return `AXIKMATH${i}X`;
+  });
+  text = text.replace(/(^|[^\\$])\$([^$\n]+?)\$(?!\$)/g, (_m, pre, tex) => {
+    const i = mathStore.length;
+    mathStore.push(katexHtml(tex, false));
+    return `${pre}AXIKMATH${i}X`;
+  });
+
+  /* 4. Markdown */
   let html;
   if (window.marked && typeof marked.parse === 'function'){
-    try { html = marked.parse(String(md)); }
-    catch { html = escapeHtml(md).replace(/\n/g, '<br>'); }
+    try { html = marked.parse(text); }
+    catch (e) {
+      logError('marked', e);
+      html = escapeHtml(text).replace(/\n/g, '<br>');
+    }
   } else {
-    html = escapeHtml(md).replace(/\n/g, '<br>');
+    html = escapeHtml(text).replace(/\n/g, '<br>');
   }
+
+  /* 5. Санитизация (до подстановки KaTeX и кода) */
   if (window.DOMPurify) html = DOMPurify.sanitize(html);
+
+  /* 6. Возвращаем формулы */
+  html = html.replace(/AXIKMATH(\d+)X/g, (_m, i) => mathStore[Number(i)] ?? '');
+
+  /* 7. Возвращаем код (экранированный) */
+  html = html.replace(/AXIKCODEBLOCK(\d+)X/g, (_m, i) => {
+    const item = codeStore[Number(i)];
+    if (!item) return '';
+    const langAttr = item.lang ? ` class="language-${escapeHtml(item.lang)}"` : '';
+    return `<pre><code${langAttr}>${escapeHtml(item.code.replace(/\n$/, ''))}</code></pre>`;
+  });
+  html = html.replace(/AXIKINLINECODE(\d+)X/g, (_m, i) => {
+    const item = codeStore[Number(i)];
+    if (!item) return '';
+    return `<code>${escapeHtml(item.code)}</code>`;
+  });
+
+  /* 8. Ссылки в новой вкладке */
   html = html.replace(/<a /g, '<a target="_blank" rel="noopener" ');
   return html;
 }
+
+/* fallback для формул, если вдруг KaTeX не сработал заранее */
 function renderMath(root){
   if (!root || !window.renderMathInElement) return;
   try {
@@ -577,6 +670,7 @@ function renderMath(root){
         { left: '$', right: '$', display: false },
         { left: '\\(', right: '\\)', display: false }
       ],
+      ignoredTags: ['annotation', 'script', 'noscript', 'style', 'textarea', 'pre', 'code'],
       throwOnError: false
     });
   } catch {}
@@ -682,7 +776,7 @@ function messageHTML(m, i, arr){
   if (m.streaming){
     return `<div class="msg assistant">
       <div class="avatar ai">A</div>
-      <div class="bubble streaming">
+      <div class="bubble streaming md-body">
         <div class="typing"><i></i><i></i><i></i></div>
         <div class="stream-text"></div>
       </div>
@@ -1015,7 +1109,7 @@ async function generate(){
     if (now - lastPaint < 50) return;
     lastPaint = now;
     assistant.content = full;
-    if (streamText) streamText.textContent = full;
+    if (streamText) streamText.innerHTML = renderMarkdown(full);
     scrollBottom();
   };
 
@@ -1043,7 +1137,6 @@ async function generate(){
 
 /* ============================================================
    SUPABASE AUTH + ФОНОВАЯ СИНХРОНИЗАЦИЯ
-   (без отдельного меню синхронизации)
    ============================================================ */
 let currentUser = null;
 let loadedUserId = null;
