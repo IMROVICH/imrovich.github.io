@@ -13,7 +13,6 @@
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
 <style>
-  /* ========= ТЕМЫ ========= */
   :root, [data-theme="dark"]{
     --bg:#050505; --card:rgba(18,18,18,.75); --card2:#1a1a1a;
     --ink:#f5f5f5; --muted:#8a8a8a; --dim:#5a5a5a;
@@ -25,17 +24,6 @@
     --card-shadow:0 20px 50px -20px rgba(0,0,0,.8);
     --accent-glow:rgba(255,255,255,.3);
   }
-  [data-theme="sepia"]{
-    --bg:#f4ecd8; --card:rgba(255,250,235,.85); --card2:#efe6cf;
-    --ink:#3a2f1f; --muted:#7a6a4f; --dim:#a89677;
-    --line:rgba(58,47,31,.12); --line-strong:rgba(58,47,31,.18);
-    --accent:#3a2f1f; --accent-ink:#f4ecd8;
-    --answer-bg:rgba(58,47,31,.08); --answer-border:rgba(58,47,31,.22);
-    --badge-bg:rgba(58,47,31,.1); --badge-ink:#3a2f1f;
-    --glow-op:.03; --code-bg:#e8dec4;
-    --card-shadow:0 20px 50px -20px rgba(58,47,31,.25);
-    --accent-glow:rgba(58,47,31,.3);
-  }
 
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -46,7 +34,6 @@
     position:relative;transition:background .3s,color .3s;
   }
 
-  /* — Свечение фона — */
   body::before{
     content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
     background:
@@ -54,7 +41,6 @@
       radial-gradient(700px 500px at 95% 10%, rgba(255,255,255,calc(var(--glow-op)*.7)), transparent 60%),
       radial-gradient(500px 400px at 50% 110%, rgba(255,255,255,calc(var(--glow-op)*.5)), transparent 60%);
   }
-  /* — Сетка — */
   body::after{
     content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
     background-image:
@@ -65,11 +51,9 @@
     -webkit-mask-image:radial-gradient(ellipse at 50% 0%, #000 30%, transparent 75%);
     opacity:.4;
   }
-  [data-theme="sepia"] body::after{opacity:.15}
 
   .wrap{max-width:860px;margin:0 auto;padding:32px 16px 80px;position:relative;z-index:1}
 
-  /* — Прогресс-бар — */
   #progressBar{
     position:fixed;top:0;left:0;height:3px;width:0%;
     background:var(--accent);z-index:100;
@@ -79,7 +63,6 @@
   }
   #progressBar.active{opacity:1}
 
-  /* ========= ХЕДЕР ========= */
   header{display:flex;align-items:center;gap:14px;margin-bottom:24px;animation:fadeUp .5s ease both}
   .logo{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;
     background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:15px;
@@ -87,19 +70,9 @@
     position:relative;flex-shrink:0}
   .logo::after{content:"";position:absolute;inset:-1px;border-radius:14px;
     background:var(--accent);filter:blur(14px);opacity:.25;z-index:-1}
-  [data-theme="sepia"] .logo{box-shadow:0 8px 30px rgba(58,47,31,.2)}
   header .titles{flex:1;min-width:0}
   header h1{font-size:21px;margin:0;letter-spacing:-.4px;font-weight:700}
   header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
-
-  .theme-switch{display:flex;gap:4px;background:var(--card2);border:1px solid var(--line);
-    border-radius:10px;padding:3px}
-  .theme-switch button{
-    background:none;border:none;color:var(--muted);padding:6px 10px;
-    border-radius:7px;cursor:pointer;font-size:14px;transition:.15s;font-family:inherit;
-  }
-  .theme-switch button:hover{color:var(--ink)}
-  .theme-switch button.active{background:var(--accent);color:var(--accent-ink)}
 
   .settings-toggle{
     background:var(--card2);border:1px solid var(--line);border-radius:10px;
@@ -108,7 +81,6 @@
   }
   .settings-toggle:hover{color:var(--ink);border-color:var(--line-strong)}
 
-  /* ========= SETTINGS ========= */
   .settings-panel{
     display:none;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
     padding:16px 20px;margin-bottom:14px;backdrop-filter:blur(20px);
@@ -127,7 +99,6 @@
   }
   .btn-mini:hover{border-color:var(--line-strong)}
 
-  /* ========= SEARCH ========= */
   .search{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
     padding:22px;margin-bottom:24px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
     box-shadow:var(--card-shadow), inset 0 1px 0 rgba(255,255,255,.06);
@@ -141,8 +112,6 @@
     outline:none;transition:.18s;font-family:inherit;resize:vertical}
   select:focus,input:focus,textarea:focus{border-color:var(--accent);background:var(--card2);
     box-shadow:0 0 0 4px rgba(255,255,255,.08)}
-  [data-theme="sepia"] select:focus,[data-theme="sepia"] input:focus,[data-theme="sepia"] textarea:focus{
-    box-shadow:0 0 0 4px rgba(58,47,31,.12)}
   .num-row{display:flex;gap:10px}
   .num-row input{flex:1}
   button.go{background:var(--accent);color:var(--accent-ink);border:none;border-radius:11px;
@@ -181,7 +150,6 @@
     cursor:pointer;font-size:16px;line-height:1;font-family:inherit;
   }
 
-  /* ========= RESULT ========= */
   .result{
     background:var(--card);border:1px solid var(--line);border-radius:var(--r);
     padding:24px;margin-bottom:16px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
@@ -208,7 +176,6 @@
 
   .result-body{font-size:15px;color:var(--ink);line-height:1.75;word-break:break-word}
 
-  /* Markdown */
   .md-body h1,.md-body h2,.md-body h3,.md-body h4{
     color:var(--ink); margin:16px 0 8px; font-weight:700; letter-spacing:-.2px; line-height:1.3;
   }
@@ -237,17 +204,14 @@
   .md-body .katex{color:var(--ink)}
   .md-body .katex-display{margin:10px 0}
 
-  .answer-box{
-    margin-top:18px;padding:16px 20px;
+  .answer-inline{
+    margin-top:14px;padding:12px 16px;
     background:var(--answer-bg);
     border:1px solid var(--answer-border);
-    border-radius:14px;position:relative;
+    border-radius:11px;
+    font-weight:700;font-size:15px;
   }
-  .answer-label{font-size:11px;color:var(--muted);text-transform:uppercase;
-    letter-spacing:.7px;font-weight:600;margin-bottom:6px}
-  .answer-value{font-size:20px;font-weight:800;color:var(--ink);letter-spacing:-.3px;line-height:1.4}
-  .answer-value.md-body p{margin:0}
-  .answer-value.md-body .katex{font-size:1em}
+  .answer-inline .katex{font-size:1em}
 
   .result-actions{
     display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;
@@ -277,7 +241,6 @@
     font-size:12px;color:var(--dim);word-break:break-all}
   .source-foot a{color:var(--muted);text-decoration:underline}
 
-  /* ========= LOADING / ERROR / EMPTY ========= */
   .loading{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
     padding:20px;color:var(--muted);font-size:14px;display:flex;align-items:center;gap:12px;
     backdrop-filter:blur(20px);animation:fadeUp .3s ease both}
@@ -295,7 +258,6 @@
     animation:fadeUp .5s ease .1s both}
   .empty svg{display:block;margin:0 auto 14px;opacity:.4}
 
-  /* ========= ИСТОРИЯ / ИЗБРАННОЕ ========= */
   .section-title{font-size:13px;color:var(--muted);text-transform:uppercase;
     letter-spacing:.7px;font-weight:600;margin:28px 0 10px}
   .hist-item{
@@ -328,7 +290,7 @@
       box-shadow:none !important; backdrop-filter:none !important}
     .result::before{display:none}
     .result *, .md-body *{color:#000 !important}
-    .answer-box{background:#f0f0f0 !important; border:1px solid #999 !important; box-shadow:none !important}
+    .answer-inline{background:#f0f0f0 !important; border:1px solid #999 !important; box-shadow:none !important}
     .dot{background:#000 !important; box-shadow:none !important}
     .md-body code{background:#eee; color:#000}
     .md-body pre{background:#f5f5f5; border-color:#ccc}
@@ -346,11 +308,7 @@
     <div class="logo">НДЗ</div>
     <div class="titles">
       <h1>НДЗ — ответ по номеру</h1>
-      <p>Найду задание в ГДЗ и выведу ответ</p>
-    </div>
-    <div class="theme-switch" role="group" aria-label="Тема">
-      <button data-th="dark" title="Тёмная">🌙</button>
-      <button data-th="sepia" title="Сепия">📖</button>
+      <p>Собираю решения с нескольких ГДЗ и вывожу правильный ответ</p>
     </div>
     <button class="settings-toggle" onclick="toggleSettings()" title="Настройки">⚙</button>
   </header>
@@ -446,7 +404,7 @@
       <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/>
       </svg>
-      Введи номер — найду решение и покажу ответ
+      Введи номер — соберу решения с нескольких сайтов и покажу ответ
     </div>
   </div>
 
@@ -455,10 +413,8 @@
 </div>
 
 <script>
-/* ======================= ИНИЦИАЛИЗАЦИЯ PUTER ======================= */
 if (window.puter) puter.quiet = true;
 
-/* ======================= MARKDOWN + SANITIZER ======================= */
 if (window.marked && marked.setOptions){
   marked.setOptions({ breaks: true, gfm: true });
 }
@@ -493,7 +449,6 @@ function renderMath(root){
   } catch(e){}
 }
 
-/* ======================= УТИЛИТЫ ======================= */
 const $ = id => document.getElementById(id);
 
 function withTimeout(promise, ms, label="timeout"){
@@ -523,7 +478,6 @@ function escapeHtml(s){
     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
 
-/* ======================= ЛОГ ОШИБОК ======================= */
 const ERR_KEY = "ndz_errors_v1";
 function logError(where, err){
   const entry = {
@@ -550,34 +504,6 @@ function clearErrorLog(){
   alert("Лог очищен.");
 }
 
-/* ======================= ТЕМА (только dark и sepia) ======================= */
-const THEME_KEY = "ndz_theme_v1";
-function setTheme(t){
-  if (t !== "dark" && t !== "sepia") t = "dark";
-  document.documentElement.setAttribute("data-theme", t);
-  try { localStorage.setItem(THEME_KEY, t); } catch {}
-  document.querySelectorAll(".theme-switch button").forEach(b => {
-    b.classList.toggle("active", b.dataset.th === t);
-  });
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta){
-    meta.setAttribute("content", t === "dark" ? "#050505" : "#f4ecd8");
-  }
-}
-document.querySelectorAll(".theme-switch button").forEach(b => {
-  b.addEventListener("click", () => setTheme(b.dataset.th));
-});
-(function initTheme(){
-  let t = "dark";
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    // Если раньше была сохранена "light" — сбрасываем в "dark"
-    if (saved === "sepia" || saved === "dark") t = saved;
-  } catch {}
-  setTheme(t);
-})();
-
-/* ======================= SETTINGS ======================= */
 function toggleSettings(){ $("settingsPanel").classList.toggle("open"); }
 
 const MODEL_KEY = "ndz_model_v1";
@@ -602,13 +528,12 @@ function shouldVerify(){ return $("verifyToggle").checked; }
 function resetAll(){
   if (!confirm("Удалить историю, избранное и настройки?")) return;
   try {
-    ["ndz_history_v1", "ndz_favorites_v1", "ndz_errors_v1", "ndz_theme_v1", "ndz_model_v1", "ndz_verify_v1"]
+    ["ndz_history_v1", "ndz_favorites_v1", "ndz_errors_v1", "ndz_model_v1", "ndz_verify_v1"]
       .forEach(k => localStorage.removeItem(k));
   } catch {}
   location.reload();
 }
 
-/* ======================= ПРОГРЕСС-БАР ======================= */
 let progressValue = 0;
 function progressSet(v){
   progressValue = v;
@@ -618,7 +543,6 @@ function progressSet(v){
   if (v >= 100) setTimeout(() => { b.style.width = "0%"; b.classList.remove("active"); }, 400);
 }
 
-/* ======================= ФОТО ======================= */
 let currentPhotoBase64 = null;
 function onPhotoSelected(ev){
   const input = ev.target;
@@ -649,7 +573,6 @@ function clearAll(){
   removePhoto();
 }
 
-/* ======================= ГОЛОС ======================= */
 let recognition = null;
 let isRecording = false;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -687,7 +610,6 @@ function stopVoice(){
   btn.textContent = "🎤 Голос";
 }
 
-/* ======================= AUTH ======================= */
 async function ensureAuth(){
   if (!window.puter?.auth) throw new Error("Puter.js не загружен");
   try {
@@ -696,7 +618,6 @@ async function ensureAuth(){
   } catch(e){ console.warn("Auth:", e); }
 }
 
-/* ======================= ЗАГРУЗКА ======================= */
 async function puterFetch(url, timeout=12000){
   if (!window.puter?.net?.fetch) throw new Error("puter.net.fetch недоступен");
   const res = await withTimeout(puter.net.fetch(url), timeout, "puter fetch timeout");
@@ -723,7 +644,6 @@ async function getImageDataUrl(url){
   } catch(e){ return null; }
 }
 
-/* ======================= ИЗВЛЕЧЕНИЕ ======================= */
 function cleanText(s){
   return (s || "").replace(/\u00a0/g," ").replace(/[ \t]+/g," ")
     .replace(/\n{3,}/g,"\n\n").split("\n").map(x => x.trim())
@@ -784,26 +704,42 @@ function extractPage(raw, baseUrl){
   return isMd ? extractFromMarkdown(raw) : extractFromHtml(raw, baseUrl);
 }
 
-/* ======================= ИСТОЧНИКИ ======================= */
 function numberVariants(raw){
   const v = new Set([raw]);
   if (raw.includes(".")){ v.add(raw.replace(/\./g,"-")); v.add(raw.replace(/\./g,"")); v.add(raw.split(".").pop()); }
   if (raw.includes("-")){ v.add(raw.replace(/-/g,".")); v.add(raw.replace(/-/g,"")); v.add(raw.split("-").pop()); }
   return [...v].filter(Boolean);
 }
+
 const PATHS = {
   "математика": {
     5: {
-      "Виленкин": { reshak:["vilenkin5_prosv","vilenkin5"], raketa:"matematika/5-klass/uchebnik-vilenkin", urok:"matematika/5-klass/vilenkin" },
-      "Мерзляк":  { reshak:["merzlyak5"], raketa:"matematika/5-klass/uchebnik-merzlyak", urok:"matematika/5-klass/merzlyak" }
+      "Виленкин": {
+        reshak: ["vilenkin5_prosv","vilenkin5"],
+        raketa: "matematika/5-klass/uchebnik-vilenkin",
+        urok: "matematika/5-klass/vilenkin",
+        reshalka: "matematika/5-klass/vilenkin1",
+        pomogalka: "5-klass/matematika/vilenkin-prosveshchenie",
+        euroki: "matematika/5_klass/reshebnik-po-matematike-5-klass-vilenkin-fgos-409"
+      },
+      "Мерзляк": {
+        reshak: ["merzlyak5"],
+        raketa: "matematika/5-klass/uchebnik-merzlyak",
+        urok: "matematika/5-klass/merzlyak"
+      }
     }
   },
   "русский язык": {
     5: {
-      "Ладыженская": { reshak:["ladyzhenskaya5"], raketa:"russkiy-yazyk/5-klass/uchebnik-ladyzhenskaya", urok:"russkij-yazyk/5-klass/ladyzhenskaya" }
+      "Ладыженская": {
+        reshak: ["ladyzhenskaya5"],
+        raketa: "russkiy-yazyk/5-klass/uchebnik-ladyzhenskaya",
+        urok: "russkij-yazyk/5-klass/ladyzhenskaya"
+      }
     }
   }
 };
+
 function buildCandidates(subject, grade, book, rawNum){
   const out = []; const seen = new Set();
   const add = (url, label, type="page") => {
@@ -832,15 +768,18 @@ function buildCandidates(subject, grade, book, rawNum){
   for (const v of variants){
     if (cfg?.raketa) add(`https://gdz-raketa.ru/${cfg.raketa}/nomer-${encodeURIComponent(v)}/`, `gdz-raketa (${v})`);
     if (cfg?.urok)   add(`https://urok.net/${cfg.urok}/nomer-${encodeURIComponent(v)}/`, `urok.net (${v})`);
+    if (cfg?.reshalka) add(`https://reshalka.com/uchebniki/5-klass/matematika/vilenkin1/nomer-${encodeURIComponent(v)}/`, `reshalka (${v})`);
+    if (cfg?.pomogalka) add(`https://pomogalka.me/${cfg.pomogalka}/nomer-${encodeURIComponent(v)}/`, `pomogalka (${v})`);
+    if (cfg?.euroki) add(`https://www.euroki.org/gdz/ru/${cfg.euroki}/5-zadanie-${encodeURIComponent(v)}`, `euroki (${v})`);
   }
   return out;
 }
+
 function isGdzLink(u){
-  return /reshak\.ru|gdz-raketa\.ru|urok\.net|gdz\.ru|gdz-online\.com|gdz\.help|otvet\.mail\.ru/i.test(u)
+  return /reshak\.ru|gdz-raketa\.ru|urok\.net|gdz\.ru|gdz-online\.com|gdz\.help|reshalka\.com|pomogalka\.me|euroki\.org|otvet\.mail\.ru/i.test(u)
     && !/\.(jpg|jpeg|png|gif|svg|webp|css|js)(\?|$)/i.test(u);
 }
 
-/* ======================= ИИ ======================= */
 async function callAIText(prompt, model){
   const raw = await puter.ai.chat(prompt, { model: model || currentModel() });
   const txt = aiText(raw).trim();
@@ -887,7 +826,6 @@ function parseAIResult(raw, fallbackText = ""){
   return { raw: text, body, answer };
 }
 
-/* ======================= ПРОМПТЫ ======================= */
 const PROMPT_STYLE = `
 Оформляй ответ строго в Markdown:
 
@@ -907,10 +845,26 @@ const PROMPT_STYLE = `
 
 Если не можешь решить — напиши ровно: НЕ НАЙДЕНО`;
 
+function buildMultiPrompt({ subject, grade, book, num, materials }){
+  const blocks = materials.map((m, i) => `--- Источник ${i+1}: ${m.label} ---\n${m.text.slice(0, 4000)}`).join("\n\n");
+  return `Ты — эксперт по школьным ГДЗ. Тебе даны материалы с нескольких сайтов.
+Найди задание №${num} по предмету "${subject}", ${grade} класс, учебник "${book}".
+Сравни ответы с разных источников и выбери правильный.
+
+ВАЖНО про числа: в текстах сайтов смешанные дроби часто записаны слитно, например "1389" может означать \(13\\frac{8}{9}\), "17514" — \(17\\frac{5}{14}\). Проверяй контекст и восстанавливай правильную запись.
+
+${PROMPT_STYLE}
+
+Материалы:
+${blocks}`;
+}
+
 function buildExtractPrompt({ subject, grade, book, num, materialText }){
   return `Ты — эксперт по школьным ГДЗ.
 Нужно решить задание №${num} по предмету "${subject}", ${grade} класс, учебник "${book}".
-Ниже материал, найденный на ГДЗ-сайте или в поиске. Найди в нём именно это задание.
+Ниже материал, найденный на ГДЗ-сайте.
+
+ВАЖНО про числа: смешанные дроби могут быть записаны слитно, например "1389" может означать \(13\\frac{8}{9}\). Проверяй контекст.
 
 ${PROMPT_STYLE}
 
@@ -927,7 +881,6 @@ ${taskText}
 ${PROMPT_STYLE}`;
 }
 
-/* ======================= РЕНДЕР ======================= */
 let currentResult = null;
 
 function renderLoading(msg){
@@ -946,16 +899,12 @@ function renderResult(res, meta = {}){
     ts: Date.now()
   };
 
-  const answerBlock = res.answer
-    ? `<div class="answer-box">
-         <button class="copy-btn act-btn" onclick="copyAnswer(this)" style="position:absolute;top:10px;right:10px">📋</button>
-         <div class="answer-label">Ответ</div>
-         <div class="answer-value md-body">${renderMarkdown(res.answer)}</div>
-       </div>`
-    : "";
-
   const bodyHtml = res.body
     ? `<div class="result-body md-body">${renderMarkdown(res.body)}</div>`
+    : "";
+
+  const answerInline = res.answer
+    ? `<div class="answer-inline md-body">Ответ: ${renderMarkdown(res.answer)}</div>`
     : "";
 
   const sourceHtml = meta.sourceUrl
@@ -986,7 +935,7 @@ function renderResult(res, meta = {}){
         ${favBtn}
       </div>
       ${bodyHtml}
-      ${answerBlock}
+      ${answerInline}
       ${actions}
       ${relatedBtns}
       ${sourceHtml}
@@ -1029,10 +978,9 @@ function jumpToNum(n){
   solve();
 }
 
-/* ======================= КОПИРОВАНИЕ / ШАРИНГ / ПЕЧАТЬ ======================= */
 function copyAnswer(btn){
-  const box = btn?.closest(".answer-box");
-  let val = box?.querySelector(".answer-value")?.innerText?.trim() || "";
+  const box = btn?.closest(".result");
+  let val = box?.querySelector(".answer-inline")?.innerText?.trim() || "";
   if (!val) val = currentResult?.answer || "";
   if (!val) return;
   const old = btn?.textContent || "📋";
@@ -1063,7 +1011,6 @@ async function shareAnswer(){
 
 function printAnswer(){ window.print(); }
 
-/* ======================= ОБЪЯСНИТЬ ПОДРОБНЕЕ ======================= */
 let explaining = false;
 async function explainMore(btn){
   if (explaining || !currentResult?.answer) return;
@@ -1107,7 +1054,6 @@ ${currentResult.body}
   }
 }
 
-/* ======================= СПРОСИТЬ ЕЩЁ РАЗ ======================= */
 async function regenerate(btn){
   if (!currentResult) return;
   if (btn) btn.disabled = true;
@@ -1123,7 +1069,6 @@ async function regenerate(btn){
   }
 }
 
-/* ======================= ПРОВЕРКА ОТВЕТА ======================= */
 let verifying = false;
 async function verifyAnswer(btn, silent=false){
   if (verifying || !currentResult?.answer) return;
@@ -1163,7 +1108,6 @@ ${currentResult.body}
   }
 }
 
-/* ======================= ИЗБРАННОЕ ======================= */
 const FAV_KEY = "ndz_favorites_v1";
 function favId(r){ return `${r.subject}|${r.grade}|${r.book}|${r.num}`; }
 function isFavorite(r){
@@ -1215,7 +1159,6 @@ function removeFav(i){
   } catch {}
 }
 
-/* ======================= ИСТОРИЯ ======================= */
 const HISTORY_KEY = "ndz_history_v1";
 function saveHistory(entry){
   try {
@@ -1266,7 +1209,6 @@ function restoreItem(i, kind){
   solve();
 }
 
-/* ======================= ГЛАВНАЯ: SOLVE ======================= */
 let busy = false;
 
 async function solve(){
@@ -1293,7 +1235,6 @@ async function solve(){
     await ensureAuth();
     progressSet(10);
 
-    // === Ветка 1: фото → vision ===
     if (hasPhoto){
       renderLoading("Читаю фото задачи…");
       progressSet(30);
@@ -1316,7 +1257,6 @@ ${PROMPT_STYLE}`;
       }
     }
 
-    // === Ветка 2: текст задачи ===
     if (taskText){
       renderLoading("Решаю задачу…");
       progressSet(20);
@@ -1336,18 +1276,21 @@ ${PROMPT_STYLE}`;
       }
     }
 
-    // === Ветка 3: поиск по ГДЗ ===
     progressSet(15);
     const candidates = buildCandidates(subject, grade, book, numRaw);
     const tried = new Set();
     let found = null;
     const debugLog = [];
+    const collected = [];
 
-    const tryList = async (list) => {
+    const collectBatch = async (list, maxSites = 4) => {
+      let count = 0;
       for (const c of list){
+        if (count >= maxSites) break;
         if (tried.has(c.url)) continue;
         tried.add(c.url);
-        renderLoading(`Ищу решение: ${c.label}…`);
+        count++;
+        renderLoading(`Собираю данные: ${c.label}…`);
         try {
           let rawText;
           try { rawText = await puterFetch(c.url); }
@@ -1365,48 +1308,43 @@ ${PROMPT_STYLE}`;
             });
           }
 
-          if (page.text.length < 40 && page.images.length === 0) continue;
-
-          renderLoading(`Извлекаю ответ из ${c.label}…`);
-          progressSet(50);
-          const prompt = buildExtractPrompt({ subject, grade, book, num: numRaw, materialText: page.text });
-          const meta = { subject, grade, book, num: numRaw, sourceUrl: c.url, sourceLabel: c.label };
-
-          let raw = null;
-          try {
-            raw = await callAIText(prompt);
-          } catch(e){
-            logError("AI extract", e);
-          }
-
-          if (!raw && page.images?.length){
-            for (const imgUrl of page.images.slice(0, 2)){
-              const dataUrl = await getImageDataUrl(imgUrl);
-              if (!dataUrl) continue;
-              try {
-                raw = await callAIVisionDataUrl(prompt, dataUrl);
-                break;
-              } catch(ve){ logError("vision fallback", ve); }
-            }
-          }
-
-          if (!raw) continue;
-          progressSet(90);
-          const res = parseAIResult(raw, page.text);
-          if (res && res.answer && !/НЕ НАЙДЕНО/i.test(res.raw)){
-            progressSet(100);
-            found = { res, ...meta };
-            break;
+          if (page.text.length >= 40){
+            collected.push({ label: c.label, text: page.text, url: c.url });
           }
         } catch(e){
           debugLog.push(`${c.label}: ошибка — ${e.message}`);
-          logError("tryList", e);
+          logError("collectBatch", e);
         }
       }
     };
 
-    await tryList(candidates.slice(0, 5));
-    if (!found) await tryList(candidates.slice(5));
+    await collectBatch(candidates.slice(0, 4), 4);
+
+    if (collected.length === 0){
+      await collectBatch(candidates.slice(4), 4);
+    }
+
+    if (collected.length > 0){
+      renderLoading("Анализирую несколько источников…");
+      progressSet(60);
+
+      const prompt = buildMultiPrompt({ subject, grade, book, num: numRaw, materials: collected });
+      let raw = null;
+      try {
+        raw = await callAIText(prompt);
+      } catch(e){
+        logError("AI multi", e);
+      }
+
+      if (raw){
+        progressSet(90);
+        const res = parseAIResult(raw);
+        if (res && !/НЕ НАЙДЕНО/i.test(res.raw)){
+          progressSet(100);
+          found = { res, sourceUrl: collected[0].url, sourceLabel: collected.map(c => c.label).join(", ") };
+        }
+      }
+    }
 
     if (found){
       renderResult(found.res, {
@@ -1437,7 +1375,6 @@ ${PROMPT_STYLE}`;
 
 $("taskNum").addEventListener("keydown", e => { if (e.key === "Enter") solve(); });
 
-/* ======================= СТАРТ ======================= */
 renderHistory();
 renderFavorites();
 </script>
