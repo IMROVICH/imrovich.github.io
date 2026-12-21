@@ -587,7 +587,7 @@ function renderMarkdown(md){
   const codeStore = [];
   const mathStore = [];
 
-  /* 1. Код (сначала, чтобы формулы внутри кода не трогались) */
+  /* 1. Код */
   text = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_m, lang, code) => {
     const i = codeStore.length;
     codeStore.push({ inline: false, lang, code });
@@ -635,13 +635,13 @@ function renderMarkdown(md){
     html = escapeHtml(text).replace(/\n/g, '<br>');
   }
 
-  /* 5. Санитизация (до подстановки KaTeX и кода) */
+  /* 5. Санитизация */
   if (window.DOMPurify) html = DOMPurify.sanitize(html);
 
-  /* 6. Возвращаем формулы */
+  /* 6. Формулы обратно */
   html = html.replace(/AXIKMATH(\d+)X/g, (_m, i) => mathStore[Number(i)] ?? '');
 
-  /* 7. Возвращаем код (экранированный) */
+  /* 7. Код обратно */
   html = html.replace(/AXIKCODEBLOCK(\d+)X/g, (_m, i) => {
     const item = codeStore[Number(i)];
     if (!item) return '';
@@ -654,12 +654,10 @@ function renderMarkdown(md){
     return `<code>${escapeHtml(item.code)}</code>`;
   });
 
-  /* 8. Ссылки в новой вкладке */
   html = html.replace(/<a /g, '<a target="_blank" rel="noopener" ');
   return html;
 }
 
-/* fallback для формул, если вдруг KaTeX не сработал заранее */
 function renderMath(root){
   if (!root || !window.renderMathInElement) return;
   try {
@@ -1144,6 +1142,21 @@ let syncTimer = null;
 let syncing = false;
 let remoteErrorShown = false;
 
+function currentRedirectUrl(){
+  if (!window.location.protocol.startsWith('http')) return undefined;
+  return window.location.origin + window.location.pathname;
+}
+
+function cleanAuthUrl(){
+  try {
+    const h = window.location.hash || '';
+    const s = window.location.search || '';
+    if (h.includes('access_token') || h.includes('error_description') || s.includes('code=') || s.includes('error=')){
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  } catch {}
+}
+
 function updateAccountUI(){
   const btn = $('accountBtn');
   if (btn){
@@ -1229,6 +1242,7 @@ async function handleSession(session){
   const user = session?.user || null;
   currentUser = user;
   updateAccountUI();
+  if (user) cleanAuthUrl();
 
   if (user && user.id !== loadedUserId){
     loadedUserId = user.id;
@@ -1255,6 +1269,9 @@ async function initAuth(){
 /* ===== auth modal ===== */
 function openAuth(){
   if (!sb){ toast('Supabase не подключён'); return; }
+  if (!window.location.protocol.startsWith('http')){
+    toast('Открой страницу через http:// или https:// — file:// не подходит для входа');
+  }
   clearAuthMessages();
   setAuthMode('login');
   $('authModal').classList.add('open');
@@ -1315,14 +1332,22 @@ async function submitAuth(){
       closeAuth();
       toast('Вы вошли');
     } else {
-      const { data, error } = await sb.auth.signUp({ email, password });
+      const redirectTo = currentRedirectUrl();
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password,
+        options: redirectTo ? { emailRedirectTo: redirectTo } : undefined
+      });
       if (error) throw error;
       if (data.session){
         await handleSession(data.session);
         closeAuth();
         toast('Аккаунт создан');
       } else {
-        showAuthInfo('Аккаунт создан. Подтвердите email по ссылке в письме, затем войдите.');
+        showAuthInfo(
+          'Аккаунт создан. Перейдите по ссылке из письма. ' +
+          'Если ссылка ведёт на localhost:3000 — поправь Site URL и Redirect URLs в Supabase → Authentication → URL Configuration.'
+        );
       }
     }
   } catch(e){
