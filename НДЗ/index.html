@@ -326,6 +326,10 @@
       <input type="checkbox" id="verifyToggle">
     </div>
     <div class="settings-row">
+      <label>Глубокое мышление (решить → перепроверить автоматически)</label>
+      <input type="checkbox" id="deepToggle">
+    </div>
+    <div class="settings-row">
       <label>Логи ошибок</label>
       <button class="btn-mini" onclick="showErrorLog()">Показать</button>
       <button class="btn-mini" onclick="clearErrorLog()">Очистить</button>
@@ -508,12 +512,15 @@ function toggleSettings(){ $("settingsPanel").classList.toggle("open"); }
 
 const MODEL_KEY = "ndz_model_v1";
 const VERIFY_KEY = "ndz_verify_v1";
+const DEEP_KEY = "ndz_deep_v1";
 (function initSettings(){
   try {
     const m = localStorage.getItem(MODEL_KEY);
     if (m && $("modelSelect").querySelector(`option[value="${m}"]`)) $("modelSelect").value = m;
     const v = localStorage.getItem(VERIFY_KEY);
     if (v === "1") $("verifyToggle").checked = true;
+    const d = localStorage.getItem(DEEP_KEY);
+    if (d === "1") $("deepToggle").checked = true;
   } catch {}
   $("modelSelect").addEventListener("change", () => {
     try { localStorage.setItem(MODEL_KEY, $("modelSelect").value); } catch {}
@@ -521,14 +528,20 @@ const VERIFY_KEY = "ndz_verify_v1";
   $("verifyToggle").addEventListener("change", () => {
     try { localStorage.setItem(VERIFY_KEY, $("verifyToggle").checked ? "1" : "0"); } catch {}
   });
+  $("deepToggle").addEventListener("change", () => {
+    try { localStorage.setItem(DEEP_KEY, $("deepToggle").checked ? "1" : "0"); } catch {}
+  });
 })();
 function currentModel(){ return $("modelSelect").value || "gpt-4o-mini"; }
 function shouldVerify(){ return $("verifyToggle").checked; }
+function shouldDeepThink(){
+  try { return localStorage.getItem(DEEP_KEY) === "1"; } catch { return false; }
+}
 
 function resetAll(){
   if (!confirm("Удалить историю, избранное и настройки?")) return;
   try {
-    ["ndz_history_v1", "ndz_favorites_v1", "ndz_errors_v1", "ndz_model_v1", "ndz_verify_v1"]
+    ["ndz_history_v1", "ndz_favorites_v1", "ndz_errors_v1", "ndz_model_v1", "ndz_verify_v1", "ndz_deep_v1"]
       .forEach(k => localStorage.removeItem(k));
   } catch {}
   location.reload();
@@ -780,8 +793,16 @@ function isGdzLink(u){
     && !/\.(jpg|jpeg|png|gif|svg|webp|css|js)(\?|$)/i.test(u);
 }
 
-async function callAIText(prompt, model){
-  const raw = await puter.ai.chat(prompt, { model: model || currentModel() });
+async function callAIText(prompt, model, temperature){
+  const opts = { model: model || currentModel() };
+  if (typeof temperature === "number") opts.temperature = temperature;
+  let raw;
+  try {
+    raw = await puter.ai.chat(prompt, opts);
+  } catch(e){
+    // на случай, если temperature не поддерживается текущей моделью/обёрткой
+    raw = await puter.ai.chat(prompt, { model: opts.model });
+  }
   const txt = aiText(raw).trim();
   if (txt.length < 3) throw new Error("AI вернул пустой ответ");
   return txt;
@@ -797,7 +818,16 @@ async function callAIVisionDataUrl(prompt, dataUrl, model){
 function parseAIResult(raw, fallbackText = ""){
   const text = (raw || "").trim();
   if (!text) return null;
-  if (/НЕ НАЙДЕНО/i.test(text) && !/(ОТВЕТ|Ответ)\s*[:\-—]/i.test(text)) return null;
+
+  // Явный маркер «не найдено» — но только если не приложен настоящий ответ
+  if (/^\s*НЕ\s+НАЙДЕНО\s*$/im.test(text) && !/(ОТВЕТ|Ответ)\s*[:\-—]/i.test(text)){
+    return null;
+  }
+
+  // Явный маркер «недостаточно данных»
+  if (/НЕДОСТАТОЧНО\s+ДАННЫХ/i.test(text)){
+    return { raw: text, body: text, answer: null, insufficient: true };
+  }
 
   const ansRegex = /^\s*\*{0,2}\s*(?:ОТВЕТ|Ответ)\s*\*{0,2}\s*[:\-—]\s*(.+)$/im;
   const m = text.match(ansRegex);
@@ -810,7 +840,8 @@ function parseAIResult(raw, fallbackText = ""){
       .replace(/\*\*/g, "")
       .replace(/^["'«»]+|["'«»]+$/g, "")
       .trim();
-    body = text.slice(0, m.index).trim();
+    // убираем строку с ОТВЕТ из тела, чтобы не дублировать
+    body = (text.slice(0, m.index) + text.slice(m.index + m[0].length)).trim();
   }
 
   if (!answer){
@@ -818,40 +849,66 @@ function parseAIResult(raw, fallbackText = ""){
     if (f) answer = f[1].trim().replace(/\*\*/g, "").replace(/[.,;]+$/, "");
   }
 
+  // Fallback: только если body совсем короткое,
+  // иначе случайно схватим строку из "Проверки"
   if (!answer && body){
     const lines = body.split("\n").map(x => x.trim()).filter(Boolean);
-    if (lines.length) answer = lines[lines.length - 1].slice(0, 120);
+    if (lines.length && lines.length <= 2){
+      answer = lines[lines.length - 1].slice(0, 120);
+    }
   }
 
-  return { raw: text, body, answer };
+  return { raw: text, body, answer, insufficient: false };
 }
 
 const PROMPT_STYLE = `
-Оформляй ответ строго в Markdown:
+Работай как строгий методист-эксперт. Думай пошагово, но в ответ выноси только нужное.
+
+Формат ответа (строго Markdown):
 
 ## Условие
-<одна строка>
+<краткая формулировка условия своими словами — это ловит недопонимание>
+
+## Анализ
+<1–3 строки: что дано, что нужно найти, какое правило или формула применяется>
 
 ## Решение
-1. <шаг>
+1. <шаг с формулой или преобразованием>
 2. <шаг>
 ...
 
-**ОТВЕТ:** <только итоговый ответ без пояснений>
+## Проверка
+<обязательно: подстановка ответа обратно в условие ИЛИ оценка правдоподобности ИЛИ альтернативный способ. Если проверить невозможно — напиши ровно "проверка невозможна: <причина>">
 
-Формулы и математические выражения обязательно в LaTeX:
-- строчные — $...$
-- блочные — $$...$$
+**ОТВЕТ:** <только итоговый ответ, без пояснений и без слов "Ответ:">
 
-Если не можешь решить — напиши ровно: НЕ НАЙДЕНО`;
+Требования:
+- Формулы и выражения — в LaTeX: $...$ строчные, $$...$$ блочные.
+- Смешанные дроби: "13 8/9" = $13\\frac{8}{9}$. Если в источнике слитно "1389" — проверяй по контексту (разрядность, размеры, соседние примеры).
+- Если ответ — несколько чисел/выражений, перечисли через точку с запятой.
+- НЕ выдумывай условие. Если условия нет ни в источниках, ни в запросе — напиши ровно: НЕ НАЙДЕНО.
+- Если условие противоречиво или не хватает данных — напиши ровно: НЕДОСТАТОЧНО ДАННЫХ: <чего именно не хватает>.
+- Если задача допускает разные трактовки — дай основной вариант и укажи альтернативу в скобках.
+`;
 
 function buildMultiPrompt({ subject, grade, book, num, materials }){
-  const blocks = materials.map((m, i) => `--- Источник ${i+1}: ${m.label} ---\n${m.text.slice(0, 4000)}`).join("\n\n");
-  return `Ты — эксперт по школьным ГДЗ. Тебе даны материалы с нескольких сайтов.
-Найди задание №${num} по предмету "${subject}", ${grade} класс, учебник "${book}".
-Сравни ответы с разных источников и выбери правильный.
+  const blocks = materials.map((m, i) =>
+    `--- Источник ${i+1}: ${m.label} ---\n${m.text.slice(0, 5000)}`
+  ).join("\n\n");
 
-ВАЖНО про числа: в текстах сайтов смешанные дроби часто записаны слитно, например "1389" может означать \(13\\frac{8}{9}\), "17514" — \(17\\frac{5}{14}\). Проверяй контекст и восстанавливай правильную запись.
+  return `Ты — эксперт по школьным ГДЗ и методист. Тебе даны материалы с нескольких сайтов-решебников.
+
+Задача: найти и ПРАВИЛЬНО решить задание №${num} по предмету "${subject}", ${grade} класс, учебник "${book}".
+
+АЛГОРИТМ РАБОТЫ (мысленно, не выводи целиком):
+1. Найди в каждом источнике упоминание задания №${num}. Выпиши отдельно: условие, готовый ответ, готовое решение.
+2. Сверь УСЛОВИЯ между источниками. Если условия РАЗНЫЕ — значит, это разные издания учебника. Выбери то условие, которое встречается чаще, или то, что лучше соответствует учебнику "${book}". Если условие не удалось выделить — опирайся на само решение.
+3. Сверь ОТВЕТЫ. Если ответы совпадают в 2+ источниках — сильный сигнал. Если расходятся — реши задачу самостоятельно, ни одному источнику не доверяй слепо.
+4. Учти ловушку со смешанными дробями: "13 8/9" может быть записано слитно как "1389". Проверяй по контексту.
+5. НЕ переписывай готовое решение слепо — перепроверь каждый шаг. Ошибки в решебниках бывают часто.
+6. Если из источников восстанавливается условие — формулируй его точно, не теряя коэффициентов и знаков.
+
+В разделе "Решение" опирайся на лучший источник, но не бойся его исправить, если видишь ошибку. В разделе "Проверка" — обязательно подставь ответ обратно или реши другим способом.
 
 ${PROMPT_STYLE}
 
@@ -864,7 +921,7 @@ function buildExtractPrompt({ subject, grade, book, num, materialText }){
 Нужно решить задание №${num} по предмету "${subject}", ${grade} класс, учебник "${book}".
 Ниже материал, найденный на ГДЗ-сайте.
 
-ВАЖНО про числа: смешанные дроби могут быть записаны слитно, например "1389" может означать \(13\\frac{8}{9}\). Проверяй контекст.
+ВАЖНО про числа: смешанные дроби могут быть записаны слитно, например "1389" может означать $13\\frac{8}{9}$. Проверяй контекст.
 
 ${PROMPT_STYLE}
 
@@ -873,12 +930,21 @@ ${(materialText || "").slice(0, 5000)}`;
 }
 
 function buildSolvePrompt({ subject, grade, book, num, taskText }){
-  return `Реши школьное задание по предмету "${subject}", ${grade} класс, учебник "${book}"${num ? `, номер ${num}` : ""}.
+  return `Реши школьное задание. Ты — методист, который объясняет ученику.
+
+Предмет: ${subject}, ${grade} класс, учебник "${book}"${num ? `, номер ${num}` : ""}.
+
+Алгоритм (мысленно):
+1. Прочитай условие дважды. Выпиши явно: что дано, что нужно найти, какие единицы измерения.
+2. Определи тип задачи (уравнение, дробь, геометрия, текстовая, и т.д.) и применимое правило/формулу.
+3. Реши пошагово, не пропуская действий.
+4. Проверь ответ: подстановка в исходное условие ИЛИ оценка правдоподобности ИЛИ второй способ.
+5. Если условие неполное или противоречивое — укажи это явно в разделе "Анализ".
+
+${PROMPT_STYLE}
 
 Задание:
-${taskText}
-
-${PROMPT_STYLE}`;
+${taskText}`;
 }
 
 let currentResult = null;
@@ -898,6 +964,13 @@ function renderResult(res, meta = {}){
     taskText: meta.taskText || "",
     ts: Date.now()
   };
+
+  const insufficientNote = res.insufficient
+    ? `<div class="error" style="margin-bottom:14px">
+         <b>Недостаточно данных для решения.</b><br>
+         Попробуй добавить текст задачи или фото.
+       </div>`
+    : "";
 
   const bodyHtml = res.body
     ? `<div class="result-body md-body">${renderMarkdown(res.body)}</div>`
@@ -934,6 +1007,7 @@ function renderResult(res, meta = {}){
         <div class="result-sub">${escapeHtml(book)}</div>
         ${favBtn}
       </div>
+      ${insufficientNote}
       ${bodyHtml}
       ${answerInline}
       ${actions}
@@ -1032,7 +1106,7 @@ ${currentResult.body}
 
 Оформляй в Markdown. Не переписывай ответ — раскрой пояснения.`;
     progressSet(60);
-    const raw = await callAIText(prompt);
+    const raw = await callAIText(prompt, null, 0.3);
     progressSet(100);
     const card = document.querySelector(".result");
     if (card){
@@ -1076,19 +1150,23 @@ async function verifyAnswer(btn, silent=false){
   if (btn) btn.disabled = true;
   try {
     if (!silent) progressSet(30);
-    const prompt = `Проверь правильность ответа, решив задание ЗАНОВО независимо.
+    const prompt = `Ты — независимый проверяющий. НЕ смотри на предложенный ответ, пока не решишь задачу сам.
 
 Задание (${currentResult.subject}, ${currentResult.grade} кл, ${currentResult.book}, №${currentResult.num}):
 ${currentResult.body}
 
-Предложенный ответ: ${currentResult.answer}
+Шаг 1. Реши задачу полностью самостоятельно, с нуля, пошагово. Запиши решение.
+Шаг 2. Только теперь сравни свой ответ с предложенным: "${currentResult.answer}".
+Шаг 3. Дай вердикт строго в одном из форматов:
+   - ПОДТВЕРЖДЕНО
+     <краткое независимое решение>
+   - ОШИБКА: правильный ответ — <X>
+     <покажи, где именно ошибка в предложенном решении>
+   - НЕ УВЕРЕН: <причина>
 
-Реши заново сам. Затем:
-1. Если твой ответ совпадает — напиши "ПОДТВЕРЖДЕНО" и покажи краткое независимое решение.
-2. Если НЕ совпадает — напиши "ОШИБКА: правильный ответ — <X>", покажи, где ошибка.
-3. Если не можешь проверить — напиши "НЕ УВЕРЕН".`;
+ВАЖНО: не подгоняй своё решение под предложенный ответ. Если у тебя получилось другое число — это ОШИБКА, даже если ты не уверен на 100%. Не соглашайся из вежливости.`;
     if (!silent) progressSet(60);
-    const raw = await callAIText(prompt);
+    const raw = await callAIText(prompt, null, 0);
     if (!silent) progressSet(100);
     const card = document.querySelector(".result");
     if (card){
@@ -1241,7 +1319,13 @@ async function solve(){
       try {
         const prompt = `На фото — школьное задание по предмету "${subject}", ${grade} класс, учебник "${book}"${numRaw ? `, номер ${numRaw}` : ""}.
 
-Прочитай условие с фото и реши его.
+Прочитай условие с фото. Если на фото несколько заданий — найди то, которое подходит под предмет и номер, и решай именно его. Если номер на фото не совпадает с указанным — реши то, что на фото, но упомяни это в "Анализе".
+
+Алгоритм:
+1. Точно перепиши условие с фото (числа, знаки, дроби — не теряй).
+2. Определи тип задачи.
+3. Реши пошагово.
+4. Проверь ответ.
 
 ${PROMPT_STYLE}`;
         const raw = await callAIVisionDataUrl(prompt, currentPhotoBase64);
@@ -1250,6 +1334,9 @@ ${PROMPT_STYLE}`;
         if (res){
           progressSet(100);
           renderResult(res, { subject, grade, book, num: numRaw, taskText });
+          if (shouldDeepThink() && res.answer){
+            setTimeout(() => verifyAnswer(null, true), 200);
+          }
           return;
         }
       } catch(e){
@@ -1263,12 +1350,15 @@ ${PROMPT_STYLE}`;
       try {
         const prompt = buildSolvePrompt({ subject, grade, book, num: numRaw, taskText });
         progressSet(40);
-        const raw = await callAIText(prompt);
+        const raw = await callAIText(prompt, null, 0.1);
         progressSet(90);
         const res = parseAIResult(raw);
         if (res){
           progressSet(100);
           renderResult(res, { subject, grade, book, num: numRaw, taskText });
+          if (shouldDeepThink() && res.answer){
+            setTimeout(() => verifyAnswer(null, true), 200);
+          }
           return;
         }
       } catch(e){
@@ -1331,7 +1421,7 @@ ${PROMPT_STYLE}`;
       const prompt = buildMultiPrompt({ subject, grade, book, num: numRaw, materials: collected });
       let raw = null;
       try {
-        raw = await callAIText(prompt);
+        raw = await callAIText(prompt, null, 0.2);
       } catch(e){
         logError("AI multi", e);
       }
@@ -1352,6 +1442,9 @@ ${PROMPT_STYLE}`;
         sourceUrl: found.sourceUrl, sourceLabel: found.sourceLabel,
         taskText
       });
+      if (shouldDeepThink() && found.res.answer){
+        setTimeout(() => verifyAnswer(null, true), 200);
+      }
     } else {
       $("results").innerHTML = `
         <div class="error">
