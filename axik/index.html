@@ -192,6 +192,41 @@
   }
   .act-btn:hover{color:var(--ink);border-color:var(--line-strong)}
 
+  /* search status & sources */
+  .search-status{
+    font-size:12.5px;color:var(--muted);margin-bottom:10px;
+    padding:7px 11px;border-radius:9px;background:var(--surface-2);
+    border:1px solid var(--line);display:none;line-height:1.4;
+  }
+  .search-status.show{display:block}
+  .sources-box{
+    margin-top:12px;padding-top:10px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--muted);
+  }
+  .sources-box summary{
+    cursor:pointer;font-weight:700;color:var(--ink);user-select:none;
+    list-style:none;display:flex;align-items:center;gap:6px;
+  }
+  .sources-box summary::-webkit-details-marker{display:none}
+  .sources-box summary::before{content:"▸";display:inline-block;transition:.15s}
+  .sources-box[open] summary::before{content:"▾"}
+  .sources-list{
+    margin:9px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:8px;
+  }
+  .sources-list li{line-height:1.4}
+  .sources-list a{
+    color:var(--ink);text-decoration:underline;
+    text-decoration-color:var(--line-strong);word-break:break-word;font-weight:600;
+  }
+  .source-snippet{
+    font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.4;
+  }
+  .web-note{
+    font-size:12px;color:var(--muted);margin-top:8px;
+    padding:6px 10px;border-radius:8px;background:var(--surface-2);
+    border:1px dashed var(--line-strong);
+  }
+
   .typing{display:inline-flex;gap:4px;align-items:center;padding:3px 0 6px}
   .typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
   .typing i:nth-child(2){animation-delay:.2s}
@@ -243,6 +278,9 @@
   }
   .icon-btn:hover{color:var(--ink);border-color:var(--line-strong)}
   .icon-btn.recording{
+    background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+  }
+  .web-btn.active{
     background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
   }
   .account-btn.logged{font-weight:800;border-color:var(--line-strong);color:var(--ink)}
@@ -432,6 +470,10 @@
     .msg-img{max-width:200px}
     .hint{display:none}
     header, .messages, .composer{padding-left:14px;padding-right:14px}
+    .composer-row{gap:6px}
+    .icon-btn{width:40px;height:40px;font-size:15px;border-radius:11px}
+    .send-btn{width:44px;height:44px;font-size:16px;border-radius:12px}
+    #input{padding:11px 13px;min-height:44px;border-radius:13px;font-size:16px}
     .gate{padding:14px;align-items:flex-start;padding-top:8vh}
     .gate-card{padding:28px 20px 24px;border-radius:18px}
     .gate-title{font-size:28px}
@@ -494,11 +536,12 @@
     <div class="composer-row">
       <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="onPhotoSelected(event)">
       <button class="icon-btn" onclick="document.getElementById('photoInput').click()" title="Прикрепить фото">📎</button>
+      <button class="icon-btn web-btn" id="webBtn" onclick="toggleWebSearch()" title="Веб-поиск">🌐</button>
       <textarea id="input" rows="1" placeholder="Напиши сообщение…"></textarea>
       <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()" title="Голосовой ввод">🎤</button>
       <button class="send-btn" id="sendBtn" onclick="onSend()" title="Отправить">➤</button>
     </div>
-    <div class="hint">Enter — отправить · Shift+Enter — новая строка</div>
+    <div class="hint">Enter — отправить · Shift+Enter — новая строка · 🌐 — поиск в интернете</div>
   </div>
 </main>
 
@@ -589,10 +632,12 @@
 
 <script>
 /* ============================================================
-   Axik — чат с ИИ
-   Провайдеры:
-     1) Puter AI (если доступен в вашем регионе)
-     2) Pollinations AI — бесплатный, без ключей, работает как fallback
+   Axik — чат с ИИ + веб-поиск и чтение сайтов
+   Провайдеры ИИ:
+     1) Puter AI (если доступен)
+     2) Pollinations AI (бесплатно, без ключей)
+   Веб-поиск: Wikipedia API + Jina Search + DDG API + DDG/Jina + CORS proxy
+   Чтение сайтов: r.jina.ai, резерв — allorigins / corsproxy
    ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -600,7 +645,8 @@ const K = {
   chats:  'axik_chats_v1',
   current:'axik_current_v1',
   theme:  'axik_theme_v1',
-  errors: 'axik_errors_v1'
+  errors: 'axik_errors_v1',
+  web:    'axik_web_v1'
 };
 
 const DEFAULT_SYSTEM =
@@ -809,6 +855,396 @@ function renderMath(root){
 }
 
 /* ============================================================
+   WEB SEARCH & PAGE READING
+   ============================================================ */
+let webSearchEnabled = true;
+try { webSearchEnabled = (localStorage.getItem(K.web) ?? '1') === '1'; } catch {}
+
+function updateWebBtn(){
+  const b = $('webBtn');
+  if (!b) return;
+  b.classList.toggle('active', webSearchEnabled);
+  b.title = webSearchEnabled
+    ? 'Веб-поиск включён (авто). Нажми, чтобы выключить'
+    : 'Веб-поиск выключен. Нажми, чтобы включить';
+}
+
+function toggleWebSearch(){
+  webSearchEnabled = !webSearchEnabled;
+  try { localStorage.setItem(K.web, webSearchEnabled ? '1' : '0'); } catch {}
+  updateWebBtn();
+  toast(webSearchEnabled ? 'Веб-поиск включён (авто)' : 'Веб-поиск выключен');
+}
+
+function shortHost(u){
+  try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return String(u || '').slice(0, 40); }
+}
+
+function extractUrls(text){
+  const re = /https?:\/\/[^\s<>"'\)\]]+/gi;
+  return [...new Set((text.match(re) || []).map(u => u.replace(/[.,;!?]+$/, '')))];
+}
+
+function stripWebPrefix(text){
+  const raw = String(text || '');
+  const m = raw.match(/^\s*(?:\/web|!web|\/search|!search|гугли|загугли|поищи)\s+([\s\S]+)$/i);
+  if (m) return { text: m[1].trim(), force: true };
+  return { text: raw, force: false };
+}
+
+function needsWebSearch(text, force){
+  if (force) return true;
+  if (!webSearchEnabled) return false;
+  const raw = String(text || '').trim();
+  if (!raw) return false;
+  if (extractUrls(raw).length) return true;
+
+  const low = raw.toLowerCase();
+  if (/^(привет|здравствуй|хай|hi|hello|как дела|спасибо|пока|доброе утро|добрый день|добрый вечер|ок|окей|да|нет)[\s!?.]*$/i.test(low)){
+    return false;
+  }
+  const re = /(найди|поищи|погугли|загугли|гугл|поиск|ищи|в интернете|в сети|ссылк|сайт|новост|курс|погод|кто такой|кто такая|что такое|что значит|где находится|когда (был|была|было|родился|родилась|вышел|вышла|произошло)|сколько стоит|последн|сейчас|актуальн|сегодня|вчера|отзыв|сравн|характеристик|рейтинг|цена|купить|скачать|официальн|биограф|истори|результат|счёт|матч|таблиц|расписан|документац|github|расскажи (о|про)|что ты знаешь (о|про)|информаци)/i;
+  if (re.test(low)) return true;
+  if (low.includes('?') && low.length > 14) return true;
+  return false;
+}
+
+async function fetchWithTimeout(url, opts = {}, ms = 10000){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+function normalizeSearchResults(arr){
+  const out = [];
+  const seen = new Set();
+  for (const r of arr){
+    if (!r || !r.url) continue;
+    let u = String(r.url).trim();
+    if (u.startsWith('//')) u = 'https:' + u;
+    if (!/^https?:\/\//i.test(u)) continue;
+    try {
+      const m = u.match(/[?&]uddg=([^&]+)/);
+      if (m) u = decodeURIComponent(m[1]);
+    } catch {}
+    if (!/^https?:\/\//i.test(u)) continue;
+    if (/\.(jpg|jpeg|png|gif|svg|webp|mp4|mp3|zip|exe)(\?|$)/i.test(u)) continue;
+    const key = u.replace(/\/+$/, '').toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      title: String(r.title || u).replace(/\s+/g, ' ').trim().slice(0, 140),
+      url: u,
+      snippet: String(r.snippet || '').replace(/\s+/g, ' ').trim().slice(0, 320)
+    });
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
+/* --- Search providers --- */
+async function searchWikipedia(query){
+  const langs = ['ru', 'en'];
+  const out = [];
+  await Promise.allSettled(langs.map(async (lang) => {
+    const api = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=1&format=json&origin=*&srlimit=3`;
+    const res = await fetchWithTimeout(api, {}, 8000);
+    if (!res.ok) return;
+    const j = await res.json();
+    const items = j?.query?.search || [];
+    for (const it of items){
+      out.push({
+        title: it.title,
+        url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(String(it.title).replace(/ /g, '_'))}`,
+        snippet: String(it.snippet || '').replace(/<[^>]+>/g, '').trim()
+      });
+    }
+  }));
+  return out;
+}
+
+async function searchJina(query){
+  const url = 'https://s.jina.ai/' + encodeURIComponent(query);
+  const res = await fetchWithTimeout(url, {
+    headers: { 'Accept': 'application/json' }
+  }, 11000);
+  if (!res.ok) throw new Error('jina search ' + res.status);
+  const ct = res.headers.get('content-type') || '';
+  const body = await res.text();
+  const out = [];
+  if (ct.includes('json') || body.trim().startsWith('{')){
+    try {
+      const j = JSON.parse(body);
+      const data = j.data || j.results || j;
+      if (Array.isArray(data)){
+        for (const x of data){
+          out.push({
+            title: x.title,
+            url: x.url || x.link,
+            snippet: x.content || x.description || x.snippet || ''
+          });
+        }
+        return out;
+      }
+    } catch {}
+  }
+  const linkRe = /\[([^\]]{2,140})\]\((https?:\/\/[^)\s]+)\)/g;
+  let m;
+  while ((m = linkRe.exec(body)) !== null){
+    out.push({ title: m[1], url: m[2], snippet: '' });
+  }
+  return out;
+}
+
+async function searchDDGApi(query){
+  const res = await fetchWithTimeout(
+    'https://api.duckduckgo.com/?q=' + encodeURIComponent(query) + '&format=json&no_html=1&skip_disambig=1',
+    {}, 8000
+  );
+  if (!res.ok) throw new Error('ddg api ' + res.status);
+  const j = await res.json();
+  const out = [];
+  if (j.AbstractText && j.AbstractURL){
+    out.push({ title: j.Heading || j.AbstractSource || 'DuckDuckGo', url: j.AbstractURL, snippet: j.AbstractText });
+  }
+  const topics = j.RelatedTopics || [];
+  for (const t of topics){
+    if (t.FirstURL && t.Text){
+      out.push({ title: t.Text.slice(0, 90), url: t.FirstURL, snippet: t.Text });
+    } else if (Array.isArray(t.Topics)){
+      for (const sub of t.Topics){
+        if (sub.FirstURL && sub.Text) out.push({ title: sub.Text.slice(0, 90), url: sub.FirstURL, snippet: sub.Text });
+      }
+    }
+  }
+  return out;
+}
+
+async function searchDDGViaJina(query){
+  const ddg = 'http://html.duckduckgo.com/html/?q=' + encodeURIComponent(query);
+  const res = await fetchWithTimeout('https://r.jina.ai/' + ddg, {
+    headers: { 'Accept': 'text/plain' }
+  }, 11000);
+  if (!res.ok) throw new Error('ddg jina ' + res.status);
+  const body = await res.text();
+  const out = [];
+  const linkRe = /\[([^\]]{2,160})\]\((https?:\/\/[^)\s]+)\)/g;
+  let m;
+  while ((m = linkRe.exec(body)) !== null){
+    const u = m[2];
+    if (/duckduckgo\.com/i.test(u)) continue;
+    out.push({ title: m[1], url: u, snippet: '' });
+  }
+  return out;
+}
+
+async function searchDDGProxy(query){
+  const ddg = 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(query);
+  const res = await fetchWithTimeout(
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(ddg), {}, 10000
+  );
+  if (!res.ok) throw new Error('ddg proxy ' + res.status);
+  const html = await res.text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const out = [];
+  doc.querySelectorAll('.result').forEach(el => {
+    const a = el.querySelector('.result__a');
+    if (!a) return;
+    let href = a.getAttribute('href') || '';
+    try {
+      const m = href.match(/[?&]uddg=([^&]+)/);
+      if (m) href = decodeURIComponent(m[1]);
+    } catch {}
+    if (href.startsWith('//')) href = 'https:' + href;
+    if (!/^https?:\/\//i.test(href)) return;
+    const sn = el.querySelector('.result__snippet')?.textContent || '';
+    out.push({ title: a.textContent.trim(), url: href, snippet: sn.trim() });
+  });
+  return out;
+}
+
+function collectFast(promises, shouldStop, minCount = 3, graceMs = 2500){
+  return new Promise((resolve) => {
+    let results = [];
+    let pending = promises.length;
+    let finished = false;
+    let graceTimer = null;
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (graceTimer) clearTimeout(graceTimer);
+      resolve(normalizeSearchResults(results));
+    };
+    const maybeFinish = () => {
+      if (results.length >= minCount) finish();
+      else if (results.length > 0 && !graceTimer) graceTimer = setTimeout(finish, graceMs);
+      if (pending === 0) finish();
+    };
+
+    for (const p of promises){
+      Promise.resolve(p).then(arr => {
+        if (Array.isArray(arr)) results = results.concat(arr);
+        pending--;
+        if (shouldStop?.()) finish();
+        else maybeFinish();
+      }).catch(() => {
+        pending--;
+        if (pending === 0) finish();
+      });
+    }
+  });
+}
+
+async function searchWeb(query, shouldStop){
+  const tasks = [
+    searchWikipedia(query),
+    searchJina(query),
+    searchDDGApi(query),
+    searchDDGViaJina(query),
+    searchDDGProxy(query)
+  ];
+  const res = await collectFast(tasks, shouldStop, 3, 2500);
+  return res.slice(0, 5);
+}
+
+async function readPage(url, shouldStop){
+  let cleanUrl = String(url || '').trim();
+  if (!cleanUrl) return '';
+  if (!/^https?:\/\//i.test(cleanUrl)) cleanUrl = 'https://' + cleanUrl;
+
+  // 1) Jina Reader
+  try {
+    if (shouldStop?.()) return '';
+    const res = await fetchWithTimeout('https://r.jina.ai/' + cleanUrl, {
+      headers: { 'Accept': 'text/plain' }
+    }, 12000);
+    if (res.ok){
+      let txt = await res.text();
+      if (txt && txt.length > 80){
+        txt = txt.replace(/!\[[^\]]*\]\([^)]+\)/g, '');
+        txt = txt.replace(/\n{3,}/g, '\n\n').trim();
+        return txt.slice(0, 3200);
+      }
+    }
+  } catch(e){ logError('readPage jina', e); }
+
+  if (shouldStop?.()) return '';
+
+  const viaProxy = async (proxyUrl) => {
+    const res = await fetchWithTimeout(proxyUrl, {}, 10000);
+    if (!res.ok) throw new Error('proxy ' + res.status);
+    const html = await res.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('script,style,noscript,nav,header,footer,aside,form,iframe,svg').forEach(e => e.remove());
+    const t = String(doc.body?.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t.length < 80) throw new Error('empty proxy text');
+    return t.slice(0, 2800);
+  };
+
+  try { return await viaProxy('https://api.allorigins.win/raw?url=' + encodeURIComponent(cleanUrl)); }
+  catch(e){ logError('readPage allorigins', e); }
+
+  if (shouldStop?.()) return '';
+
+  try { return await viaProxy('https://corsproxy.io/?url=' + encodeURIComponent(cleanUrl)); }
+  catch(e){ logError('readPage corsproxy', e); }
+
+  return '';
+}
+
+async function gatherWebData(rawQuery, force, shouldStop, onStatus){
+  const urls = extractUrls(rawQuery);
+  let query = rawQuery.replace(/https?:\/\/[^\s<>"'\)\]]+/gi, '').trim();
+  if (!query && urls.length) query = urls[0];
+  const searchQuery = query.length > 220 ? query.slice(0, 220) : query;
+
+  let sources = [];
+
+  // 1. Если пользователь дал ссылку — читаем её
+  if (urls.length){
+    onStatus?.(`📄 Читаю указанный сайт: ${shortHost(urls[0])}…`);
+    for (let i = 0; i < Math.min(urls.length, 2); i++){
+      if (shouldStop?.()) return { sources: [], context: '', query: searchQuery };
+      const text = await readPage(urls[i], shouldStop);
+      if (text){
+        sources.push({
+          title: shortHost(urls[i]),
+          url: urls[i],
+          snippet: text.slice(0, 200).replace(/\s+/g, ' ') + '…',
+          content: text
+        });
+      }
+    }
+  }
+
+  // 2. Если ссылок нет или прочитать не удалось — ищем в интернете
+  if (!urls.length || sources.length === 0){
+    if (searchQuery && !shouldStop?.()){
+      onStatus?.(`🔎 Ищу в интернете: «${searchQuery.slice(0, 70)}»…`);
+      const found = await searchWeb(searchQuery, shouldStop);
+      if (shouldStop?.()) return { sources: [], context: '', query: searchQuery };
+
+      const toRead = found.slice(0, 3);
+      if (toRead.length){
+        onStatus?.(`📄 Читаю ${toRead.length} сайт${toRead.length === 1 ? '' : 'а'}…`);
+        const readResults = await Promise.allSettled(toRead.map(async (s) => {
+          const text = await readPage(s.url, shouldStop);
+          return { ...s, content: text };
+        }));
+        for (const rr of readResults){
+          if (rr.status === 'fulfilled'){
+            const v = rr.value;
+            if (v.content) sources.push(v);
+            else sources.push({ ...v, content: '' });
+          }
+        }
+        // Если ни одна страница не прочиталась, используем сниппеты поиска
+        if (!sources.some(s => s.content) && found.length){
+          sources = found.slice(0, 4).map(s => ({ ...s, content: s.snippet || '' }));
+        }
+      } else {
+        sources = found.slice(0, 4);
+      }
+    }
+  }
+
+  // Дедупликация
+  const dedup = [];
+  const seen = new Set();
+  for (const s of sources){
+    const k = (s.url || '').replace(/\/+$/, '').toLowerCase();
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    dedup.push(s);
+  }
+  const finalSources = dedup.slice(0, 4);
+
+  const parts = [];
+  for (let i = 0; i < finalSources.length; i++){
+    const s = finalSources[i];
+    const body = String(s.content || s.snippet || '').trim();
+    if (!body) continue;
+    parts.push(`--- Источник ${i+1}: ${s.title || shortHost(s.url)} (${s.url}) ---\n${body.slice(0, 2600)}`);
+  }
+  const context = parts.join('\n\n').slice(0, 9000);
+
+  return {
+    sources: finalSources.map(s => ({
+      title: s.title || shortHost(s.url),
+      url: s.url,
+      snippet: (s.snippet || (s.content || '').slice(0, 180) || '').replace(/\s+/g, ' ').trim()
+    })),
+    context,
+    query: searchQuery
+  };
+}
+
+/* ============================================================
    STATE
    ============================================================ */
 function newChatObj(){ return { id: uid(), title: 'Новый чат', messages: [], ts: Date.now() }; }
@@ -869,19 +1305,32 @@ function newChat(){
    ============================================================ */
 function welcomeHTML(){
   const qs = [
+    'Найди, какая сейчас погода в Москве',
     'Объясни, как работает фотосинтез, простыми словами',
     'Придумай смешной стих про кота',
-    'Помоги составить план на день',
     'Реши уравнение: 2x + 5 = 17'
   ];
   return `<div class="welcome">
     <div class="welcome-logo">A</div>
     <h2>Привет, я Axik 👋</h2>
-    <p>ИИ-собеседник. Спроси что угодно — отвечу, объясню, помогу с кодом, текстом или математикой.</p>
+    <p>ИИ-собеседник с веб-поиском. Спроси что угодно — найду в интернете, прочитаю сайты и отвечу с источниками.</p>
     <div class="suggests">
       ${qs.map(q => `<button class="suggest" data-q="${escapeHtml(q)}" onclick="quick(this.dataset.q)">${escapeHtml(q)}</button>`).join('')}
     </div>
   </div>`;
+}
+
+function sourcesHTML(sources){
+  if (!Array.isArray(sources) || !sources.length) return '';
+  return `<details class="sources-box">
+    <summary>🌐 Источники (${sources.length})</summary>
+    <ol class="sources-list">
+      ${sources.map(s => `<li>
+        <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.title || shortHost(s.url))}</a>
+        ${s.snippet ? `<div class="source-snippet">${escapeHtml(String(s.snippet).slice(0, 200))}</div>` : ''}
+      </li>`).join('')}
+    </ol>
+  </details>`;
 }
 
 function messageHTML(m, i, arr){
@@ -898,6 +1347,7 @@ function messageHTML(m, i, arr){
     return `<div class="msg assistant">
       <div class="avatar ai">A</div>
       <div class="bubble streaming md-body">
+        <div class="search-status" id="searchStatus"></div>
         <div class="typing"><i></i><i></i><i></i></div>
         <div class="stream-text"></div>
       </div>
@@ -907,7 +1357,9 @@ function messageHTML(m, i, arr){
   return `<div class="msg assistant">
     <div class="avatar ai">A</div>
     <div class="bubble md-body">
-      ${renderMarkdown(m.content)}
+      ${m.content ? renderMarkdown(m.content) : ''}
+      ${m.webNote ? `<div class="web-note">${escapeHtml(m.webNote)}</div>` : ''}
+      ${sourcesHTML(m.sources)}
       <div class="msg-actions">
         <button class="act-btn" onclick="copyMsg(${i})">📋 Копировать</button>
         ${isLast && !generating ? `<button class="act-btn" onclick="regenerate()">🔄 Заново</button>` : ''}
@@ -931,7 +1383,10 @@ function scrollBottom(){
 
 function copyMsg(i){
   const m = currentChat().messages[i]; if (!m) return;
-  const txt = m.content || '';
+  let txt = m.content || '';
+  if (Array.isArray(m.sources) && m.sources.length){
+    txt += '\n\nИсточники:\n' + m.sources.map((s, n) => `${n+1}. ${s.title || shortHost(s.url)} — ${s.url}`).join('\n');
+  }
   if (navigator.clipboard?.writeText){
     navigator.clipboard.writeText(txt).then(() => toast('Скопировано')).catch(() => toast('Не удалось скопировать'));
   }
@@ -1048,15 +1503,23 @@ function stopVoice(){
 /* ============================================================
    ПРОВАЙДЕРЫ ИИ
    ============================================================ */
-let aiProvider = 'pollinations'; // 'puter' | 'pollinations'
+let aiProvider = 'pollinations';
 let puterAvailable = false;
 let puterUser = null;
 let puterDetectedOnce = false;
 
-function systemPrompt(){ return DEFAULT_SYSTEM; }
+function systemPrompt(webContext){
+  if (!webContext) return DEFAULT_SYSTEM;
+  return DEFAULT_SYSTEM + '\n\n' +
+    'Тебе предоставлены результаты веб-поиска и текст страниц. Опирайся на них как на главный источник фактов. ' +
+    'При использовании информации указывай ссылки на источники в формате Markdown [название](url). ' +
+    'Если в предоставленных материалах нет ответа на вопрос — честно скажи об этом и дай ответ из своих знаний с пометкой, что это без подтверждения из веба.\n\n' +
+    '=== ВЕБ-КОНТЕКСТ ===\n' + webContext + '\n=== КОНЕЦ ВЕБ-КОНТЕКСТА ===';
+}
 
-function pickModel(lastUserMessage, history, hasImage){
+function pickModel(lastUserMessage, history, hasImage, hasWeb){
   if (hasImage) return 'gpt-4o';
+  if (hasWeb) return 'gpt-4o';
   const text = String(lastUserMessage || '').toLowerCase();
   const len = text.length;
   const complexRe =
@@ -1103,15 +1566,17 @@ function nextWithTimeout(it, ms){
   ]);
 }
 
-async function puterChat(history, { model, onChunk, shouldStop } = {}){
+async function puterChat(history, { model, onChunk, shouldStop, webContext } = {}){
   if (!window.puter?.ai?.chat) throw new Error('Puter недоступен');
   const last = history[history.length - 1];
+  const sys = systemPrompt(webContext);
 
   if (last?.image){
     const convo = history.slice(0, -1)
       .map(m => `${m.role === 'user' ? 'Пользователь' : 'Axik'}: ${m.content || ''}`)
       .join('\n');
     const prompt = (convo ? `Предыдущий диалог:\n${convo}\n\n` : '') +
+      (webContext ? `Веб-контекст:\n${webContext}\n\n` : '') +
       `Сообщение пользователя: ${last.content || 'Опиши изображение и ответь.'}`;
     const raw = await puter.ai.chat(prompt, last.image, { model: 'gpt-4o' });
     const txt = aiText(raw).trim();
@@ -1121,7 +1586,7 @@ async function puterChat(history, { model, onChunk, shouldStop } = {}){
   }
 
   const msgs = [
-    { role:'system', content: systemPrompt() },
+    { role:'system', content: sys },
     ...history.map(m => ({ role: m.role, content: m.content || '' }))
   ];
 
@@ -1156,18 +1621,19 @@ function pollinationsModelName(model){
   return model === 'gpt-4o' ? 'openai-large' : 'openai';
 }
 
-async function pollinationsChat(history, { model, onChunk, shouldStop } = {}){
+async function pollinationsChat(history, { model, onChunk, shouldStop, webContext } = {}){
   const last = history[history.length - 1];
   const pModel = pollinationsModelName(model);
+  const sys = systemPrompt(webContext);
 
   // Vision attempt
   if (last?.image){
     const content = [
-      { type: 'text', text: last.content || 'Опиши, что на изображении, и ответь.' },
+      { type: 'text', text: (webContext ? `Веб-контекст:\n${webContext}\n\n` : '') + (last.content || 'Опиши, что на изображении, и ответь.') },
       { type: 'image_url', image_url: { url: last.image } }
     ];
     const msgs = [
-      { role:'system', content: systemPrompt() },
+      { role:'system', content: sys },
       ...history.slice(0, -1).map(m => ({ role:m.role, content: m.content || '' })),
       { role:'user', content }
     ];
@@ -1185,7 +1651,7 @@ async function pollinationsChat(history, { model, onChunk, shouldStop } = {}){
   }
 
   const msgs = [
-    { role:'system', content: systemPrompt() },
+    { role:'system', content: sys },
     ...history.map(m => ({ role:m.role, content: m.content || '' }))
   ];
 
@@ -1284,31 +1750,79 @@ async function generate(){
   updateComposer();
 
   const lastUser = chat.messages[chat.messages.length - 1];
-  const model = pickModel(lastUser?.content, chat.messages, !!lastUser?.image);
+  const { text: cleanUserText, force } = stripWebPrefix(lastUser?.content || '');
 
-  const assistant = { role:'assistant', content:'', ts: Date.now(), model, streaming: true };
+  const doWeb = !!(cleanUserText || extractUrls(cleanUserText).length) &&
+                needsWebSearch(cleanUserText, force) && !abortFlag;
+
+  const model = pickModel(cleanUserText, chat.messages, !!lastUser?.image, doWeb);
+
+  const assistant = {
+    role:'assistant', content:'', ts: Date.now(), model, streaming: true,
+    sources: [], webNote: ''
+  };
   chat.messages.push(assistant);
   saveChats(); renderMessages();
 
   const bubble = document.querySelector('#messages .msg.assistant:last-child .bubble');
   const streamText = bubble?.querySelector('.stream-text');
   const typing = bubble?.querySelector('.typing');
+  const statusEl = bubble?.querySelector('#searchStatus');
 
-  let lastPaint = 0;
-  const onChunk = (full) => {
-    if (currentChat().id !== chatId) return;
-    if (typing && full) typing.style.display = 'none';
-    const now = performance.now();
-    if (now - lastPaint < 50) return;
-    lastPaint = now;
-    assistant.content = full;
-    if (streamText) streamText.innerHTML = renderMarkdown(full);
-    scrollBottom();
+  const setStatus = (msg) => {
+    if (!statusEl) return;
+    if (!msg){ statusEl.classList.remove('show'); statusEl.textContent = ''; return; }
+    statusEl.textContent = msg;
+    statusEl.classList.add('show');
   };
 
+  let webContext = '';
+  let webSources = [];
+
   try {
+    // 1. Веб-поиск и чтение сайтов
+    if (doWeb){
+      setStatus('🌐 Подготавливаю веб-поиск…');
+      const web = await gatherWebData(cleanUserText, force, () => abortFlag, setStatus);
+      if (abortFlag){
+        assistant.content = '_Остановлено._';
+        delete assistant.streaming;
+        saveChats(); generating=false; abortFlag=false;
+        updateComposer(); renderMessages();
+        return;
+      }
+      webContext = web.context || '';
+      webSources = web.sources || [];
+      assistant.sources = webSources;
+
+      if (webSources.length){
+        setStatus(`🌐 Найдено источников: ${webSources.length}. Формирую ответ…`);
+      } else {
+        assistant.webNote = 'Поиск в интернете не дал результатов (сеть/лимиты) — отвечаю из знаний модели.';
+        setStatus('🌐 Поиск не дал результатов — отвечаю из знаний модели…');
+      }
+    }
+
+    if (typing && (webContext || !doWeb)) typing.style.display = '';
+
+    // 2. Генерация ответа
+    const onChunk = (full) => {
+      if (currentChat().id !== chatId) return;
+      if (typing && full) typing.style.display = 'none';
+      if (statusEl && full) setStatus('');
+      assistant.content = full;
+      if (streamText) streamText.innerHTML = renderMarkdown(full);
+      scrollBottom();
+    };
+
     const history = chat.messages.slice(0, -1);
-    const full = await askAI(history, { model, onChunk, shouldStop: () => abortFlag });
+    const full = await askAI(history, {
+      model,
+      onChunk,
+      shouldStop: () => abortFlag,
+      webContext
+    });
+
     assistant.content = (full || assistant.content || '').trim();
     delete assistant.streaming;
     if (!assistant.content){
@@ -1349,8 +1863,8 @@ function updateProviderUI(){
   const hs = $('headerStatus');
   if (el) el.textContent = aiProvider === 'puter' ? 'Puter AI' : 'Pollinations AI (бесплатно)';
   if (hs) hs.textContent = aiProvider === 'puter'
-    ? 'ИИ-собеседник · через Puter'
-    : 'ИИ-собеседник · через Pollinations';
+    ? 'ИИ-собеседник · через Puter · с веб-поиском'
+    : 'ИИ-собеседник · через Pollinations · с веб-поиском';
   updatePuterUI();
 }
 
@@ -1411,7 +1925,6 @@ async function detectAndGate(){
     return;
   }
 
-  // Puter доступен → проверяем вход
   puterDetectedOnce = true;
   aiProvider = 'puter';
   const user = await refreshPuterUser();
@@ -1460,7 +1973,6 @@ function skipGate(){
 }
 
 async function ensureReadyForSend(){
-  // Если Puter реально доступен и выбран, требуем вход. Иначе — пускаем через Pollinations.
   if (!puterAvailable){
     aiProvider = 'pollinations';
     return true;
@@ -1469,7 +1981,6 @@ async function ensureReadyForSend(){
   if (puterUser){ aiProvider = 'puter'; return true; }
   const u = await refreshPuterUser();
   if (u){ puterUser = u; aiProvider = 'puter'; updateProviderUI(); return true; }
-  // Не вошли, но Puter жив — можно пустить через Pollinations, чтобы не блокировать
   aiProvider = 'pollinations';
   updateProviderUI();
   return true;
@@ -1486,14 +1997,8 @@ async function onPuterAction(){
     } catch(e){ logError('puterSignOut', e); }
     return;
   }
-  // Кнопка "Повторить" / "Войти"
   libsPromise = null;
   await detectAndGate();
-}
-
-function retryLibs(){
-  libsPromise = null;
-  detectAndGate();
 }
 
 /* ============================================================
@@ -1674,7 +2179,7 @@ function initSettingsUI(){
   let theme = 'dark';
   try { theme = localStorage.getItem(K.theme) || 'dark'; } catch {}
   const ts = $('themeSelect'); if (ts) ts.value = theme;
-  updateAccountUI(); updateProviderUI();
+  updateAccountUI(); updateProviderUI(); updateWebBtn();
 }
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
@@ -1690,7 +2195,7 @@ function resetAll(){
   location.reload();
 }
 function exportData(){
-  const data = { version:1, exportedAt:new Date().toISOString(), chats, settings:{ theme: localStorage.getItem(K.theme) } };
+  const data = { version:1, exportedAt:new Date().toISOString(), chats, settings:{ theme: localStorage.getItem(K.theme), web: webSearchEnabled ? '1' : '0' } };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1715,6 +2220,11 @@ function importData(){
         if (!chats.some(c => c.id === currentId)) currentId = chats[0].id;
         saveChats(); renderChatList(); renderMessages();
         if (data.settings && data.settings.theme){ applyTheme(data.settings.theme); initSettingsUI(); }
+        if (data.settings && data.settings.web !== undefined){
+          webSearchEnabled = data.settings.web === '1';
+          try { localStorage.setItem(K.web, data.settings.web); } catch {}
+          updateWebBtn();
+        }
         alert('Импорт завершён!');
       } catch(e){ alert('Ошибка импорта: ' + e.message); }
     };
@@ -1728,6 +2238,7 @@ function importData(){
    ============================================================ */
 (function init(){
   applyTheme(localStorage.getItem(K.theme) || 'dark');
+  updateWebBtn();
   initSettingsUI();
 
   $('themeSelect').addEventListener('change', () => applyTheme($('themeSelect').value));
