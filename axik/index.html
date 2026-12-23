@@ -53,10 +53,10 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{
     margin:0;padding:0;height:100%;
-    background:#000; /* fallback до применения переменных */
+    background:#000;
     overscroll-behavior:none;
   }
-  [data-theme="light"] html, html[data-theme="light"]{background:#fff}
+  html[data-theme="light"]{background:#fff}
   body{
     font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     background:var(--bg);color:var(--ink);line-height:1.55;
@@ -192,7 +192,6 @@
   }
   .act-btn:hover{color:var(--ink);border-color:var(--line-strong)}
 
-  /* typing */
   .typing{display:inline-flex;gap:4px;align-items:center;padding:3px 0 6px}
   .typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
   .typing i:nth-child(2){animation-delay:.2s}
@@ -200,7 +199,6 @@
   @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
   .stream-text{white-space:normal}
 
-  /* welcome */
   .welcome{margin:auto;text-align:center;max-width:560px;padding:20px;animation:fadeUp .4s ease both}
   .welcome-logo{
     width:78px;height:78px;border-radius:24px;margin:0 auto 20px;
@@ -333,7 +331,7 @@
   .settings-row{display:flex;align-items:center;gap:12px;font-size:14px}
   .settings-row > label{flex:1;color:var(--muted);font-size:13px}
   .row-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .status-text{font-size:12.5px;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .status-text{font-size:12.5px;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .field label{
     display:block;font-size:11px;color:var(--muted);margin-bottom:6px;
     text-transform:uppercase;letter-spacing:.7px;font-weight:700;
@@ -358,9 +356,7 @@
     font-family:inherit;transition:.15s;
   }
   .btn-mini:hover{border-color:var(--line-strong)}
-  .btn-mini.danger{
-    font-weight:700;border-color:var(--ink);
-  }
+  .btn-mini.danger{font-weight:700;border-color:var(--ink)}
   .btn-mini.danger:hover{background:var(--accent);color:var(--accent-ink)}
   .auth-tabs{display:flex;gap:6px}
   .auth-tabs .btn-mini{flex:1;text-align:center;padding:10px 12px;font-weight:700}
@@ -368,7 +364,6 @@
     background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
   }
 
-  /* toast */
   .toast{
     position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(12px);
     background:var(--accent);color:var(--accent-ink);
@@ -401,10 +396,7 @@
     border:1px solid var(--line-strong);
     box-shadow:var(--btn-shadow);
   }
-  .gate-title{
-    font-size:32px;font-weight:800;letter-spacing:-1.2px;margin:0 0 8px;
-    color:var(--ink);
-  }
+  .gate-title{font-size:32px;font-weight:800;letter-spacing:-1.2px;margin:0 0 8px;color:var(--ink)}
   .gate-sub{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 24px}
   .gate-btn{
     width:100%;padding:15px 20px;border-radius:14px;border:1px solid var(--accent);
@@ -415,13 +407,6 @@
   }
   .gate-btn:hover:not(:disabled){transform:translateY(-1px);opacity:.92}
   .gate-btn:disabled{opacity:.65;cursor:wait}
-  .gate-retry{
-    width:100%;margin-top:10px;padding:12px 16px;border-radius:12px;
-    background:var(--surface-2);border:1px solid var(--line-strong);
-    color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;
-    display:none;
-  }
-  .gate-retry.show{display:block}
   .gate-skip{
     margin-top:14px;background:none;border:none;color:var(--muted);
     font-size:13px;cursor:pointer;font-family:inherit;text-decoration:underline;
@@ -435,7 +420,6 @@
     border:2px solid var(--line-strong);border-top-color:var(--accent-ink);
     animation:spin .8s linear infinite;display:inline-block;flex-shrink:0;
   }
-  .gate .spinner{border-color:rgba(128,128,128,.4);border-top-color:var(--accent-ink)}
   @keyframes spin{to{transform:rotate(360deg)}}
   @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 
@@ -457,19 +441,18 @@
 </head>
 <body>
 
-<!-- ===== PUTER AUTH GATE ===== -->
+<!-- ===== GATE ===== -->
 <div class="gate" id="authGate">
   <div class="gate-card">
     <div class="gate-logo">A</div>
     <div class="gate-title">AXIK</div>
-    <div class="gate-sub">Чёрно-белый ИИ-собеседник. Войди через Puter, чтобы начать — это бесплатно.</div>
+    <div class="gate-sub" id="gateSub">Проверяю доступность ИИ…</div>
     <button class="gate-btn" id="gateSignInBtn" onclick="gateSignIn()" disabled>
       <span class="spinner" id="gateSpinner"></span>
-      <span id="gateBtnText">Загружаю Puter…</span>
+      <span id="gateBtnText">Загрузка…</span>
     </button>
-    <button class="gate-retry" id="gateRetryBtn" onclick="retryLibs()">Повторить загрузку</button>
-    <button class="gate-skip" id="gateSkipBtn" onclick="skipGate()">Продолжить без входа</button>
-    <div class="gate-note" id="gateNote">Puter даёт бесплатный доступ к GPT-4o и другим моделям</div>
+    <button class="gate-skip" id="gateSkipBtn" onclick="skipGate()" style="display:none">Продолжить без входа</button>
+    <div class="gate-note" id="gateNote"></div>
   </div>
 </div>
 
@@ -495,7 +478,7 @@
     <div class="logo">A</div>
     <div class="titles">
       <h1>Axik</h1>
-      <p>ИИ-собеседник · отвечает в реальном времени</p>
+      <p id="headerStatus">ИИ-собеседник · отвечает в реальном времени</p>
     </div>
     <button class="icon-btn account-btn" id="accountBtn" style="width:40px;height:40px;font-size:15px" onclick="onAccountClick()" title="Аккаунт">👤</button>
     <button class="icon-btn" style="width:40px;height:40px;font-size:18px" onclick="newChat()" title="Новый чат">＋</button>
@@ -533,6 +516,10 @@
           <option value="dark">Тёмная</option>
           <option value="light">Светлая</option>
         </select>
+      </div>
+      <div class="settings-row">
+        <label>ИИ-провайдер</label>
+        <span id="providerStatus" class="status-text"></span>
       </div>
       <div class="settings-row">
         <label>Puter AI</label>
@@ -602,9 +589,10 @@
 
 <script>
 /* ============================================================
-   Axik — чат с ИИ (Puter.js) + аккаунты Supabase
-   Внешние библиотеки загружаются динамически после отрисовки UI,
-   чтобы на мобильных сетях не было белого экрана.
+   Axik — чат с ИИ
+   Провайдеры:
+     1) Puter AI (если доступен в вашем регионе)
+     2) Pollinations AI — бесплатный, без ключей, работает как fallback
    ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -668,9 +656,9 @@ function toast(msg){
 }
 
 /* ============================================================
-   ДИНАМИЧЕСКАЯ ЗАГРУЗКА БИБЛИОТЕК (с таймаутами)
+   ДИНАМИЧЕСКАЯ ЗАГРУЗКА БИБЛИОТЕК
    ============================================================ */
-function loadScript(url, timeout = 10000){
+function loadScript(url, timeout = 8000){
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
     let done = false;
@@ -680,7 +668,6 @@ function loadScript(url, timeout = 10000){
       s.remove();
       reject(new Error('timeout ' + url));
     }, timeout);
-
     s.src = url;
     s.async = true;
     s.onload = () => {
@@ -713,11 +700,9 @@ let libsPromise = null;
 
 function loadLibs(){
   if (libsPromise) return libsPromise;
-
-  /* CSS KaTeX — не блокирует первую отрисовку */
   loadStyle('https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css');
 
-  const puterP = loadScript('https://js.puter.com/v2/', 12000);
+  const puterP = loadScript('https://js.puter.com/v2/', 7000);
   const supabaseP = loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', 10000);
   const markedP = loadScript('https://cdn.jsdelivr.net/npm/marked/marked.min.js', 10000);
   const purifyP = loadScript('https://cdn.jsdelivr.net/npm/dompurify@3.1.0/dist/purify.min.js', 10000);
@@ -727,27 +712,21 @@ function loadLibs(){
   libsPromise = Promise.allSettled([puterP, supabaseP, markedP, purifyP, katexP]).then(() => {
     if (window.puter) { try { puter.quiet = true; } catch {} }
     if (window.marked?.setOptions) marked.setOptions({ breaks: true, gfm: true });
-
-    /* Supabase init */
     try {
-      if (window.supabase) {
-        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      }
+      if (window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     } catch(e) { console.warn('Supabase init:', e); }
-
     return {
-      puter: !!window.puter?.auth,
+      puter: !!(window.puter && window.puter.ai && window.puter.ai.chat),
       supabase: !!sb,
       marked: !!window.marked,
       katex: !!window.katex
     };
   });
-
   return libsPromise;
 }
 
 /* ============================================================
-   MARKDOWN + KATEX (защищённый рендер)
+   MARKDOWN + KATEX
    ============================================================ */
 function katexHtml(tex, displayMode){
   const clean = String(tex ?? '').trim();
@@ -755,16 +734,13 @@ function katexHtml(tex, displayMode){
   if (window.katex && typeof katex.renderToString === 'function'){
     try {
       return katex.renderToString(clean, {
-        displayMode: !!displayMode,
-        throwOnError: false,
-        strict: 'ignore',
-        trust: false
+        displayMode: !!displayMode, throwOnError: false, strict: 'ignore', trust: false
       });
     } catch (e) { logError('katex', e); }
   }
-  const delim = displayMode ? '$$' : '\\(';
-  const end = displayMode ? '$$' : '\\)';
-  return `<span class="math-fallback">${escapeHtml(delim + clean + end)}</span>`;
+  const d = displayMode ? '$$' : '\\(';
+  const e2 = displayMode ? '$$' : '\\)';
+  return `<span class="math-fallback">${escapeHtml(d + clean + e2)}</span>`;
 }
 
 function renderMarkdown(md){
@@ -774,44 +750,29 @@ function renderMarkdown(md){
   const mathStore = [];
 
   text = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_m, lang, code) => {
-    const i = codeStore.length;
-    codeStore.push({ inline: false, lang, code });
-    return `AXIKCODEBLOCK${i}X`;
+    const i = codeStore.length; codeStore.push({ inline:false, lang, code }); return `AXIKCODEBLOCK${i}X`;
   });
   text = text.replace(/`([^`\n]+)`/g, (_m, code) => {
-    const i = codeStore.length;
-    codeStore.push({ inline: true, code });
-    return `AXIKINLINECODE${i}X`;
+    const i = codeStore.length; codeStore.push({ inline:true, code }); return `AXIKINLINECODE${i}X`;
   });
 
   text = text.replace(/\$\$([\s\S]*?)\$\$/g, (_m, tex) => {
-    const i = mathStore.length;
-    mathStore.push(katexHtml(tex, true));
-    return `AXIKMATH${i}X`;
+    const i = mathStore.length; mathStore.push(katexHtml(tex, true)); return `AXIKMATH${i}X`;
   });
   text = text.replace(/\\\[([\s\S]*?)\\\]/g, (_m, tex) => {
-    const i = mathStore.length;
-    mathStore.push(katexHtml(tex, true));
-    return `AXIKMATH${i}X`;
+    const i = mathStore.length; mathStore.push(katexHtml(tex, true)); return `AXIKMATH${i}X`;
   });
   text = text.replace(/\\\(([\s\S]*?)\\\)/g, (_m, tex) => {
-    const i = mathStore.length;
-    mathStore.push(katexHtml(tex, false));
-    return `AXIKMATH${i}X`;
+    const i = mathStore.length; mathStore.push(katexHtml(tex, false)); return `AXIKMATH${i}X`;
   });
   text = text.replace(/(^|[^\\$])\$([^$\n]+?)\$(?!\$)/g, (_m, pre, tex) => {
-    const i = mathStore.length;
-    mathStore.push(katexHtml(tex, false));
-    return `${pre}AXIKMATH${i}X`;
+    const i = mathStore.length; mathStore.push(katexHtml(tex, false)); return `${pre}AXIKMATH${i}X`;
   });
 
   let html;
   if (window.marked && typeof marked.parse === 'function'){
     try { html = marked.parse(text); }
-    catch (e) {
-      logError('marked', e);
-      html = escapeHtml(text).replace(/\n/g, '<br>');
-    }
+    catch (e) { logError('marked', e); html = escapeHtml(text).replace(/\n/g, '<br>'); }
   } else {
     html = escapeHtml(text).replace(/\n/g, '<br>');
   }
@@ -819,14 +780,12 @@ function renderMarkdown(md){
 
   html = html.replace(/AXIKMATH(\d+)X/g, (_m, i) => mathStore[Number(i)] ?? '');
   html = html.replace(/AXIKCODEBLOCK(\d+)X/g, (_m, i) => {
-    const item = codeStore[Number(i)];
-    if (!item) return '';
+    const item = codeStore[Number(i)]; if (!item) return '';
     const langAttr = item.lang ? ` class="language-${escapeHtml(item.lang)}"` : '';
     return `<pre><code${langAttr}>${escapeHtml(item.code.replace(/\n$/, ''))}</code></pre>`;
   });
   html = html.replace(/AXIKINLINECODE(\d+)X/g, (_m, i) => {
-    const item = codeStore[Number(i)];
-    if (!item) return '';
+    const item = codeStore[Number(i)]; if (!item) return '';
     return `<code>${escapeHtml(item.code)}</code>`;
   });
   html = html.replace(/<a /g, '<a target="_blank" rel="noopener" ');
@@ -838,12 +797,12 @@ function renderMath(root){
   try {
     renderMathInElement(root, {
       delimiters: [
-        { left: '$$', right: '$$', display: true },
-        { left: '\\[', right: '\\]', display: true },
-        { left: '$', right: '$', display: false },
-        { left: '\\(', right: '\\)', display: false }
+        { left:'$$', right:'$$', display:true },
+        { left:'\\[', right:'\\]', display:true },
+        { left:'$', right:'$', display:false },
+        { left:'\\(', right:'\\)', display:false }
       ],
-      ignoredTags: ['annotation', 'script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+      ignoredTags: ['annotation','script','noscript','style','textarea','pre','code'],
       throwOnError: false
     });
   } catch {}
@@ -878,8 +837,7 @@ function openSidebar(){ $('sidebar').classList.add('open'); $('overlay').classLi
 function closeSidebar(){ $('sidebar').classList.remove('open'); $('overlay').classList.remove('open'); }
 
 function renderChatList(){
-  const el = $('chatList');
-  if (!el) return;
+  const el = $('chatList'); if (!el) return;
   el.innerHTML = chats.map(c => `
     <div class="chat-item ${c.id === currentId ? 'active' : ''}" onclick="selectChat('${c.id}')">
       <span class="chat-item-title">${escapeHtml(c.title || 'Чат')}</span>
@@ -889,30 +847,20 @@ function renderChatList(){
 function selectChat(id){
   if (generating){ toast('Axik ещё отвечает…'); return; }
   if (id === currentId){ closeSidebar(); return; }
-  currentId = id;
-  saveChats();
-  renderChatList();
-  renderMessages();
-  closeSidebar();
+  currentId = id; saveChats(); renderChatList(); renderMessages(); closeSidebar();
 }
 function deleteChat(id){
   if (generating){ toast('Axik ещё отвечает…'); return; }
   chats = chats.filter(c => c.id !== id);
   if (!chats.length) chats = [newChatObj()];
   if (!chats.some(c => c.id === currentId)) currentId = chats[0].id;
-  saveChats();
-  renderChatList();
-  renderMessages();
+  saveChats(); renderChatList(); renderMessages();
 }
 function newChat(){
   if (generating){ toast('Axik ещё отвечает…'); return; }
   const c = newChatObj();
-  chats.unshift(c);
-  currentId = c.id;
-  saveChats();
-  renderChatList();
-  renderMessages();
-  closeSidebar();
+  chats.unshift(c); currentId = c.id;
+  saveChats(); renderChatList(); renderMessages(); closeSidebar();
   $('input').focus();
 }
 
@@ -970,8 +918,7 @@ function messageHTML(m, i, arr){
 
 function renderMessages(){
   const chat = currentChat();
-  const el = $('messages');
-  if (!el) return;
+  const el = $('messages'); if (!el) return;
   el.innerHTML = chat.messages.length
     ? chat.messages.map((m, i, arr) => messageHTML(m, i, arr)).join('')
     : welcomeHTML();
@@ -979,13 +926,11 @@ function renderMessages(){
   scrollBottom();
 }
 function scrollBottom(){
-  const el = $('messages');
-  if (el) el.scrollTop = el.scrollHeight;
+  const el = $('messages'); if (el) el.scrollTop = el.scrollHeight;
 }
 
 function copyMsg(i){
-  const m = currentChat().messages[i];
-  if (!m) return;
+  const m = currentChat().messages[i]; if (!m) return;
   const txt = m.content || '';
   if (navigator.clipboard?.writeText){
     navigator.clipboard.writeText(txt).then(() => toast('Скопировано')).catch(() => toast('Не удалось скопировать'));
@@ -994,19 +939,12 @@ function copyMsg(i){
 function regenerate(){
   if (generating) return;
   const chat = currentChat();
-  while (chat.messages.length && chat.messages[chat.messages.length - 1].role === 'assistant'){
-    chat.messages.pop();
-  }
+  while (chat.messages.length && chat.messages[chat.messages.length - 1].role === 'assistant') chat.messages.pop();
   if (!chat.messages.length) return;
-  saveChats();
-  renderMessages();
-  generate();
+  saveChats(); renderMessages(); generate();
 }
-
 function quick(text){
-  $('input').value = text;
-  autoResize();
-  onSend();
+  $('input').value = text; autoResize(); onSend();
 }
 
 /* ============================================================
@@ -1017,31 +955,21 @@ let abortFlag = false;
 let pendingImage = null;
 
 function autoResize(){
-  const ta = $('input');
-  if (!ta) return;
+  const ta = $('input'); if (!ta) return;
   ta.style.height = 'auto';
   ta.style.height = Math.min(ta.scrollHeight, 200) + 'px';
 }
 function updateComposer(){
-  const btn = $('sendBtn');
-  if (!btn) return;
-  if (generating){
-    btn.textContent = '■';
-    btn.classList.add('stop');
-    btn.title = 'Остановить';
-  } else {
-    btn.textContent = '➤';
-    btn.classList.remove('stop');
-    btn.title = 'Отправить';
-  }
+  const btn = $('sendBtn'); if (!btn) return;
+  if (generating){ btn.textContent = '■'; btn.classList.add('stop'); btn.title = 'Остановить'; }
+  else { btn.textContent = '➤'; btn.classList.remove('stop'); btn.title = 'Отправить'; }
 }
 
 async function onSend(){
   if (generating){ abortFlag = true; return; }
 
   await loadLibs();
-
-  const ok = await ensurePuterForSend();
+  const ok = await ensureReadyForSend();
   if (!ok) return;
 
   const input = $('input');
@@ -1049,29 +977,17 @@ async function onSend(){
   if (!text && !pendingImage) return;
 
   const chat = currentChat();
-  chat.messages.push({
-    role: 'user',
-    content: text,
-    image: pendingImage || null,
-    ts: Date.now()
-  });
-  if (!chat.title || chat.title === 'Новый чат'){
-    chat.title = (text || 'Фото').slice(0, 48);
-  }
+  chat.messages.push({ role:'user', content:text, image: pendingImage || null, ts: Date.now() });
+  if (!chat.title || chat.title === 'Новый чат') chat.title = (text || 'Фото').slice(0, 48);
   chat.ts = Date.now();
-  input.value = '';
-  autoResize();
-  clearAttachment();
-  saveChats();
-  renderChatList();
-  renderMessages();
+  input.value = ''; autoResize(); clearAttachment();
+  saveChats(); renderChatList(); renderMessages();
   generate();
 }
 
 /* ===== attachments ===== */
 function onPhotoSelected(ev){
-  const file = ev.target.files?.[0];
-  ev.target.value = '';
+  const file = ev.target.files?.[0]; ev.target.value = '';
   if (file) handleFile(file);
 }
 function handleFile(file){
@@ -1087,13 +1003,10 @@ function handleFile(file){
   fr.readAsDataURL(file);
 }
 function clearAttachment(){
-  pendingImage = null;
-  $('attachImg').src = '';
-  $('attachPreview').classList.remove('show');
+  pendingImage = null; $('attachImg').src = ''; $('attachPreview').classList.remove('show');
 }
 document.addEventListener('paste', (e) => {
-  const items = e.clipboardData?.items;
-  if (!items) return;
+  const items = e.clipboardData?.items; if (!items) return;
   for (const it of items){
     if (it.type && it.type.startsWith('image/')){
       const f = it.getAsFile();
@@ -1114,17 +1027,12 @@ function toggleVoice(){
   recognition.lang = 'ru-RU';
   recognition.interimResults = true;
   recognition.continuous = false;
-
   const base = $('input').value;
   const btn = $('voiceBtn');
-  btn.classList.add('recording');
-  btn.textContent = '⏹';
-  isRecording = true;
-
+  btn.classList.add('recording'); btn.textContent = '⏹'; isRecording = true;
   recognition.onresult = (e) => {
-    let transcript = '';
-    for (const r of e.results) transcript += r[0].transcript;
-    $('input').value = (base ? base + ' ' : '') + transcript;
+    let t = ''; for (const r of e.results) t += r[0].transcript;
+    $('input').value = (base ? base + ' ' : '') + t;
     autoResize();
   };
   recognition.onerror = () => stopVoice();
@@ -1138,213 +1046,28 @@ function stopVoice(){
 }
 
 /* ============================================================
-   PUTER AUTH GATE
+   ПРОВАЙДЕРЫ ИИ
    ============================================================ */
+let aiProvider = 'pollinations'; // 'puter' | 'pollinations'
+let puterAvailable = false;
 let puterUser = null;
-let puterLoadFailed = false;
+let puterDetectedOnce = false;
 
-function isWebView(){
-  const ua = navigator.userAgent || '';
-  return /Telegram|VK|Instagram|FBAN|FBAV|Line\/|WhatsApp|Snapchat/i.test(ua);
-}
-
-async function refreshPuterUser(){
-  if (!window.puter?.auth) return null;
-  try {
-    const signed = await puter.auth.isSignedIn();
-    if (!signed) return null;
-    try { return await puter.auth.getUser(); }
-    catch { return { username: 'Puter' }; }
-  } catch(e){ return null; }
-}
-
-function updatePuterUI(){
-  const status = $('puterStatus');
-  const btn = $('puterActionBtn');
-  if (status) status.textContent = puterUser
-    ? (puterUser.username || puterUser.email || 'подключено')
-    : (puterLoadFailed ? 'не загрузился' : 'не выполнен вход');
-  if (btn) btn.textContent = puterUser ? 'Выйти' : 'Войти';
-}
-
-function hideGate(){
-  const g = $('authGate');
-  if (g) g.classList.add('hide');
-}
-
-function showGate(msg){
-  const g = $('authGate');
-  if (!g) return;
-  g.classList.remove('hide');
-  const btn = $('gateSignInBtn');
-  const sp = $('gateSpinner');
-  const txt = $('gateBtnText');
-  const retry = $('gateRetryBtn');
-  const note = $('gateNote');
-
-  if (puterLoadFailed || !window.puter?.auth){
-    if (btn) btn.disabled = true;
-    if (sp) sp.style.display = 'none';
-    if (txt) txt.textContent = 'Puter недоступен';
-    if (retry) retry.classList.add('show');
-    if (note){
-      note.classList.add('warn');
-      note.textContent = msg || 'Не удалось загрузить Puter. На мобильной сети js.puter.com может блокироваться. Попробуй VPN или открой сайт в Chrome/Safari.';
-    }
-    return;
-  }
-
-  if (btn) btn.disabled = false;
-  if (sp) sp.style.display = 'none';
-  if (txt) txt.textContent = 'Войти через Puter';
-  if (retry) retry.classList.remove('show');
-  if (note){
-    note.classList.remove('warn');
-    note.textContent = isWebView()
-      ? 'Ты во встроенном браузере приложения. Вход через Puter может не работать — открой сайт в Chrome или Safari.'
-      : 'Puter даёт бесплатный доступ к GPT-4o и другим моделям';
-  }
-}
-
-async function initGate(){
-  const btn = $('gateSignInBtn');
-  const sp = $('gateSpinner');
-  const txt = $('gateBtnText');
-  const note = $('gateNote');
-
-  if (sp) sp.style.display = 'inline-block';
-  if (txt) txt.textContent = 'Загружаю Puter…';
-
-  const res = await loadLibs();
-
-  if (!res.puter){
-    puterLoadFailed = true;
-    updatePuterUI();
-    showGate(isWebView()
-      ? 'Puter не загрузился во встроенном браузере. Открой сайт в Chrome или Safari (или включи VPN).'
-      : 'Не удалось загрузить js.puter.com. Возможно, мобильный оператор его блокирует — включи VPN или попробуй Wi-Fi / другой браузер.');
-    return;
-  }
-
-  puterLoadFailed = false;
-  const user = await refreshPuterUser();
-  if (user){
-    puterUser = user;
-    updatePuterUI();
-    hideGate();
-    const ta = $('input'); if (ta) ta.focus();
-  } else {
-    showGate();
-  }
-}
-
-function retryLibs(){
-  libsPromise = null;
-  puterLoadFailed = false;
-  const retry = $('gateRetryBtn');
-  const sp = $('gateSpinner');
-  const txt = $('gateBtnText');
-  if (retry) retry.classList.remove('show');
-  if (sp) sp.style.display = 'inline-block';
-  if (txt) txt.textContent = 'Загружаю Puter…';
-  initGate();
-}
-
-async function gateSignIn(){
-  if (!window.puter?.auth){
-    showGate();
-    return;
-  }
-  const btn = $('gateSignInBtn');
-  const sp = $('gateSpinner');
-  const txt = $('gateBtnText');
-  const note = $('gateNote');
-
-  const old = txt ? txt.textContent : '';
-  if (btn) btn.disabled = true;
-  if (sp) sp.style.display = 'inline-block';
-  if (txt) txt.textContent = 'Открываю окно входа…';
-
-  try {
-    await puter.auth.signIn();
-    puterUser = await refreshPuterUser();
-    updatePuterUI();
-    hideGate();
-    toast('Добро пожаловать в Axik');
-    const ta = $('input'); if (ta) ta.focus();
-  } catch(e){
-    logError('gateSignIn', e);
-    if (note){
-      note.classList.add('warn');
-      note.textContent = 'Не удалось войти: ' + (e?.message || e) + '. Если открыто в Telegram/VK — открой сайт в Chrome или Safari.';
-    }
-  } finally {
-    if (btn) btn.disabled = false;
-    if (sp) sp.style.display = 'none';
-    if (txt) txt.textContent = old || 'Войти через Puter';
-  }
-}
-
-function skipGate(){
-  hideGate();
-  toast('Можно войти позже в настройках');
-}
-
-async function ensurePuterForSend(){
-  if (!window.puter?.auth){
-    showGate('Puter не загружен. Проверь сеть или включи VPN.');
-    return false;
-  }
-  if (puterUser) return true;
-  const u = await refreshPuterUser();
-  if (u){
-    puterUser = u;
-    updatePuterUI();
-    return true;
-  }
-  showGate();
-  return false;
-}
-
-function onPuterAction(){
-  if (puterUser){
-    if (!confirm('Выйти из Puter?')) return;
-    try {
-      puter.auth.signOut().then(() => {
-        puterUser = null;
-        updatePuterUI();
-        toast('Вы вышли из Puter');
-        showGate();
-      }).catch(() => {});
-    } catch(e){ logError('puterSignOut', e); }
-  } else {
-    if (!window.puter?.auth){ retryLibs(); return; }
-    gateSignIn();
-  }
-}
-
-/* ============================================================
-   AI — автоматический подбор модели
-   ============================================================ */
 function systemPrompt(){ return DEFAULT_SYSTEM; }
 
 function pickModel(lastUserMessage, history, hasImage){
   if (hasImage) return 'gpt-4o';
-
   const text = String(lastUserMessage || '').toLowerCase();
   const len = text.length;
   const complexRe =
     /(код|программ|javascript|typescript|python|java|c\+\+|c#|sql|html|css|react|vue|node|api|функци|алгоритм|класс|объект|реши|уравнен|интеграл|производн|докаж|теорем|задач|анализ|сравн|эссе|сочин|перевед|объясни подробно|пошагово|архитектур|оптимизац|рефактор|debug|ошибк|regex|регулярн|матриц|вероятност|статистик|физик|хими|формул|логарифм|геометр|график|исследуй|аргументируй|стратег|бизнес-план|резюме|диплом|курсов|лекци|конспект|тест|экзамен)/i;
-
   if (complexRe.test(text)) return 'gpt-4o';
   if (len > 280) return 'gpt-4o';
-
-  const msgCount = Array.isArray(history) ? history.length : 0;
-  if (msgCount > 10) return 'gpt-4o';
-
+  if (Array.isArray(history) && history.length > 10) return 'gpt-4o';
   return 'gpt-4o-mini';
 }
 
+/* ---------- Puter ---------- */
 function chunkText(part){
   if (part == null) return '';
   if (typeof part === 'string') return part;
@@ -1380,28 +1103,25 @@ function nextWithTimeout(it, ms){
   ]);
 }
 
-async function askAI(history, { model, onChunk, shouldStop } = {}){
-  if (!window.puter?.ai?.chat){
-    throw new Error('Puter.js не загрузился. Проверь интернет или отключи блокировщик.');
-  }
+async function puterChat(history, { model, onChunk, shouldStop } = {}){
+  if (!window.puter?.ai?.chat) throw new Error('Puter недоступен');
   const last = history[history.length - 1];
 
   if (last?.image){
     const convo = history.slice(0, -1)
       .map(m => `${m.role === 'user' ? 'Пользователь' : 'Axik'}: ${m.content || ''}`)
       .join('\n');
-    const prompt =
-      (convo ? `Предыдущий диалог:\n${convo}\n\n` : '') +
-      `Сообщение пользователя: ${last.content || 'Опиши, что на изображении, и ответь.'}`;
+    const prompt = (convo ? `Предыдущий диалог:\n${convo}\n\n` : '') +
+      `Сообщение пользователя: ${last.content || 'Опиши изображение и ответь.'}`;
     const raw = await puter.ai.chat(prompt, last.image, { model: 'gpt-4o' });
     const txt = aiText(raw).trim();
-    if (!txt) throw new Error('Модель вернула пустой ответ');
+    if (!txt) throw new Error('Пустой ответ Puter');
     onChunk?.(txt);
     return txt;
   }
 
   const msgs = [
-    { role: 'system', content: systemPrompt() },
+    { role:'system', content: systemPrompt() },
     ...history.map(m => ({ role: m.role, content: m.content || '' }))
   ];
 
@@ -1421,15 +1141,137 @@ async function askAI(history, { model, onChunk, shouldStop } = {}){
       }
       if (full.trim()) return full;
     }
-  } catch(e){ logError('stream', e); }
+  } catch(e){ logError('puter stream', e); }
 
   if (shouldStop?.()) return '';
-
   const raw = await puter.ai.chat(msgs, { model });
   const txt = aiText(raw).trim();
-  if (!txt) throw new Error('Модель вернула пустой ответ');
+  if (!txt) throw new Error('Пустой ответ Puter');
   onChunk?.(txt);
   return txt;
+}
+
+/* ---------- Pollinations ---------- */
+function pollinationsModelName(model){
+  return model === 'gpt-4o' ? 'openai-large' : 'openai';
+}
+
+async function pollinationsChat(history, { model, onChunk, shouldStop } = {}){
+  const last = history[history.length - 1];
+  const pModel = pollinationsModelName(model);
+
+  // Vision attempt
+  if (last?.image){
+    const content = [
+      { type: 'text', text: last.content || 'Опиши, что на изображении, и ответь.' },
+      { type: 'image_url', image_url: { url: last.image } }
+    ];
+    const msgs = [
+      { role:'system', content: systemPrompt() },
+      ...history.slice(0, -1).map(m => ({ role:m.role, content: m.content || '' })),
+      { role:'user', content }
+    ];
+    const res = await fetch('https://text.pollinations.ai/openai', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ model:'openai', messages: msgs, stream:false, private:true })
+    });
+    if (!res.ok) throw new Error('Pollinations vision HTTP ' + res.status);
+    const j = await res.json();
+    const txt = j?.choices?.[0]?.message?.content?.trim() || '';
+    if (!txt) throw new Error('Pollinations не смог обработать изображение');
+    onChunk?.(txt);
+    return txt;
+  }
+
+  const msgs = [
+    { role:'system', content: systemPrompt() },
+    ...history.map(m => ({ role:m.role, content: m.content || '' }))
+  ];
+
+  const tryStream = async (useModel) => {
+    const res = await fetch('https://text.pollinations.ai/openai?referrer=axik', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ model: useModel, messages: msgs, stream: true, private: true })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status + (res.status === 429 ? ' (лимит, подожди немного)' : ''));
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('text/event-stream') && res.body){
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '', full = '';
+      while (true){
+        if (shouldStop?.()){ try { reader.cancel(); } catch {} break; }
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n')) >= 0){
+          const line = buf.slice(0, idx).trim();
+          buf = buf.slice(idx + 1);
+          if (!line.startsWith('data:')) continue;
+          const data = line.slice(5).trim();
+          if (!data || data === '[DONE]') continue;
+          try {
+            const j = JSON.parse(data);
+            const t = j.choices?.[0]?.delta?.content || '';
+            if (t){ full += t; onChunk?.(full); }
+          } catch {}
+        }
+      }
+      if (full.trim()) return full;
+      throw new Error('Пустой стрим Pollinations');
+    }
+    const j = await res.json();
+    const txt = j?.choices?.[0]?.message?.content?.trim() || j?.text?.trim() || '';
+    if (!txt) throw new Error('Пустой ответ Pollinations');
+    onChunk?.(txt);
+    return txt;
+  };
+
+  const tryNonStream = async (useModel) => {
+    const res = await fetch('https://text.pollinations.ai/openai?referrer=axik', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ model: useModel, messages: msgs, stream: false, private: true })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status + (res.status === 429 ? ' (лимит, подожди немного)' : ''));
+    const j = await res.json();
+    const txt = j?.choices?.[0]?.message?.content?.trim() || '';
+    if (!txt) throw new Error('Пустой ответ Pollinations');
+    onChunk?.(txt);
+    return txt;
+  };
+
+  const modelsToTry = pModel === 'openai-large' ? ['openai-large', 'openai'] : ['openai'];
+  let lastErr = null;
+  for (const m of modelsToTry){
+    try { return await tryStream(m); }
+    catch(e){ lastErr = e; logError('pollinations stream ' + m, e); }
+  }
+  for (const m of modelsToTry){
+    try { return await tryNonStream(m); }
+    catch(e){ lastErr = e; logError('pollinations plain ' + m, e); }
+  }
+  throw lastErr || new Error('Pollinations недоступен');
+}
+
+/* ---------- Router ---------- */
+async function askAI(history, opts = {}){
+  if (aiProvider === 'puter' && window.puter?.ai?.chat){
+    try {
+      return await puterChat(history, opts);
+    } catch(e){
+      logError('puterChat fail', e);
+      if (abortFlag) return '';
+      aiProvider = 'pollinations';
+      updateProviderUI();
+      toast('Puter не ответил — переключаюсь на Pollinations');
+      return await pollinationsChat(history, opts);
+    }
+  }
+  return await pollinationsChat(history, opts);
 }
 
 /* ============================================================
@@ -1438,23 +1280,15 @@ async function askAI(history, { model, onChunk, shouldStop } = {}){
 async function generate(){
   const chat = currentChat();
   const chatId = chat.id;
-  generating = true;
-  abortFlag = false;
+  generating = true; abortFlag = false;
   updateComposer();
 
   const lastUser = chat.messages[chat.messages.length - 1];
   const model = pickModel(lastUser?.content, chat.messages, !!lastUser?.image);
 
-  const assistant = {
-    role: 'assistant',
-    content: '',
-    ts: Date.now(),
-    model,
-    streaming: true
-  };
+  const assistant = { role:'assistant', content:'', ts: Date.now(), model, streaming: true };
   chat.messages.push(assistant);
-  saveChats();
-  renderMessages();
+  saveChats(); renderMessages();
 
   const bubble = document.querySelector('#messages .msg.assistant:last-child .bubble');
   const streamText = bubble?.querySelector('.stream-text');
@@ -1488,14 +1322,182 @@ async function generate(){
   }
 
   saveChats();
-  generating = false;
-  abortFlag = false;
-  updateComposer();
-  renderMessages();
+  generating = false; abortFlag = false;
+  updateComposer(); renderMessages();
 }
 
 /* ============================================================
-   SUPABASE AUTH + ФОНОВАЯ СИНХРОНИЗАЦИЯ
+   DETECT PROVIDER + GATE
+   ============================================================ */
+function isWebView(){
+  const ua = navigator.userAgent || '';
+  return /Telegram|VK|Instagram|FBAN|FBAV|Line\/|WhatsApp|Snapchat/i.test(ua);
+}
+
+async function refreshPuterUser(){
+  if (!window.puter?.auth) return null;
+  try {
+    const signed = await puter.auth.isSignedIn();
+    if (!signed) return null;
+    try { return await puter.auth.getUser(); }
+    catch { return { username: 'Puter' }; }
+  } catch(e){ return null; }
+}
+
+function updateProviderUI(){
+  const el = $('providerStatus');
+  const hs = $('headerStatus');
+  if (el) el.textContent = aiProvider === 'puter' ? 'Puter AI' : 'Pollinations AI (бесплатно)';
+  if (hs) hs.textContent = aiProvider === 'puter'
+    ? 'ИИ-собеседник · через Puter'
+    : 'ИИ-собеседник · через Pollinations';
+  updatePuterUI();
+}
+
+function updatePuterUI(){
+  const status = $('puterStatus');
+  const btn = $('puterActionBtn');
+  if (!status || !btn) return;
+  if (puterUser){
+    status.textContent = puterUser.username || puterUser.email || 'подключено';
+    btn.textContent = 'Выйти';
+  } else if (!puterAvailable){
+    status.textContent = 'недоступен · Pollinations активен';
+    btn.textContent = 'Повторить';
+  } else {
+    status.textContent = 'не выполнен вход';
+    btn.textContent = 'Войти';
+  }
+}
+
+function hideGate(){
+  const g = $('authGate'); if (g) g.classList.add('hide');
+}
+function showGate(){
+  const g = $('authGate'); if (!g) return;
+  g.classList.remove('hide');
+  $('gateSub').textContent = 'Чёрно-белый ИИ-собеседник. Войди через Puter, чтобы начать.';
+  const btn = $('gateSignInBtn'), sp = $('gateSpinner'), txt = $('gateBtnText');
+  const skip = $('gateSkipBtn'), note = $('gateNote');
+  if (btn) btn.disabled = false;
+  if (sp) sp.style.display = 'none';
+  if (txt) txt.textContent = 'Войти через Puter';
+  if (skip) skip.style.display = '';
+  if (note){
+    note.classList.remove('warn');
+    note.textContent = isWebView()
+      ? 'Ты во встроенном браузере — вход может не работать, открой сайт в Chrome/Safari.'
+      : 'Puter даёт бесплатный доступ к GPT-4o и другим моделям';
+  }
+}
+
+async function detectAndGate(){
+  $('gateSub').textContent = 'Проверяю доступность ИИ…';
+  $('gateBtnText').textContent = 'Загрузка…';
+  $('gateSpinner').style.display = 'inline-block';
+
+  const res = await loadLibs();
+  puterAvailable = !!res.puter;
+
+  if (!puterAvailable){
+    aiProvider = 'pollinations';
+    updateProviderUI();
+    hideGate();
+    if (!puterDetectedOnce){
+      puterDetectedOnce = true;
+      toast('Puter недоступен — работаем через Pollinations AI');
+    }
+    const ta = $('input'); if (ta) ta.focus();
+    return;
+  }
+
+  // Puter доступен → проверяем вход
+  puterDetectedOnce = true;
+  aiProvider = 'puter';
+  const user = await refreshPuterUser();
+  if (user){
+    puterUser = user;
+    updateProviderUI();
+    hideGate();
+    const ta = $('input'); if (ta) ta.focus();
+  } else {
+    updateProviderUI();
+    showGate();
+  }
+}
+
+async function gateSignIn(){
+  if (!window.puter?.auth){ toast('Puter недоступен'); return; }
+  const btn = $('gateSignInBtn'), sp = $('gateSpinner'), txt = $('gateBtnText');
+  const note = $('gateNote');
+  const old = txt ? txt.textContent : '';
+  if (btn) btn.disabled = true;
+  if (sp) sp.style.display = 'inline-block';
+  if (txt) txt.textContent = 'Открываю окно входа…';
+  try {
+    await puter.auth.signIn();
+    puterUser = await refreshPuterUser();
+    updateProviderUI();
+    hideGate();
+    toast('Добро пожаловать в Axik');
+    const ta = $('input'); if (ta) ta.focus();
+  } catch(e){
+    logError('gateSignIn', e);
+    if (note){
+      note.classList.add('warn');
+      note.textContent = 'Не удалось войти: ' + (e?.message || e);
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+    if (sp) sp.style.display = 'none';
+    if (txt) txt.textContent = old || 'Войти через Puter';
+  }
+}
+
+function skipGate(){
+  hideGate();
+  toast('Можно войти позже в настройках');
+}
+
+async function ensureReadyForSend(){
+  // Если Puter реально доступен и выбран, требуем вход. Иначе — пускаем через Pollinations.
+  if (!puterAvailable){
+    aiProvider = 'pollinations';
+    return true;
+  }
+  if (!window.puter?.auth){ aiProvider = 'pollinations'; return true; }
+  if (puterUser){ aiProvider = 'puter'; return true; }
+  const u = await refreshPuterUser();
+  if (u){ puterUser = u; aiProvider = 'puter'; updateProviderUI(); return true; }
+  // Не вошли, но Puter жив — можно пустить через Pollinations, чтобы не блокировать
+  aiProvider = 'pollinations';
+  updateProviderUI();
+  return true;
+}
+
+async function onPuterAction(){
+  if (puterUser){
+    if (!confirm('Выйти из Puter?')) return;
+    try {
+      puter.auth.signOut().then(() => {
+        puterUser = null; updatePuterUI();
+        toast('Вы вышли из Puter');
+      }).catch(() => {});
+    } catch(e){ logError('puterSignOut', e); }
+    return;
+  }
+  // Кнопка "Повторить" / "Войти"
+  libsPromise = null;
+  await detectAndGate();
+}
+
+function retryLibs(){
+  libsPromise = null;
+  detectAndGate();
+}
+
+/* ============================================================
+   SUPABASE AUTH + СИНХРОНИЗАЦИЯ
    ============================================================ */
 let currentUser = null;
 let loadedUserId = null;
@@ -1507,11 +1509,9 @@ function currentRedirectUrl(){
   if (!window.location.protocol.startsWith('http')) return undefined;
   return window.location.origin + window.location.pathname;
 }
-
 function cleanAuthUrl(){
   try {
-    const h = window.location.hash || '';
-    const s = window.location.search || '';
+    const h = window.location.hash || '', s = window.location.search || '';
     if (h.includes('access_token') || h.includes('error_description') || s.includes('code=') || s.includes('error=')){
       window.history.replaceState({}, document.title, window.location.pathname);
     }
@@ -1522,18 +1522,13 @@ function updateAccountUI(){
   const btn = $('accountBtn');
   if (btn){
     if (currentUser){
-      const ch = (currentUser.email || 'A')[0].toUpperCase();
-      btn.textContent = ch;
-      btn.classList.add('logged');
-      btn.title = currentUser.email || 'Аккаунт';
+      btn.textContent = (currentUser.email || 'A')[0].toUpperCase();
+      btn.classList.add('logged'); btn.title = currentUser.email || 'Аккаунт';
     } else {
-      btn.textContent = '👤';
-      btn.classList.remove('logged');
-      btn.title = 'Войти';
+      btn.textContent = '👤'; btn.classList.remove('logged'); btn.title = 'Войти';
     }
   }
-  const status = $('accountStatus');
-  const action = $('authActionBtn');
+  const status = $('accountStatus'), action = $('authActionBtn');
   if (status) status.textContent = currentUser ? (currentUser.email || 'вы вошли') : '';
   if (action) action.textContent = currentUser ? 'Выйти' : 'Войти';
 }
@@ -1543,120 +1538,82 @@ function scheduleRemoteSync(){
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => { syncToSupabase(); }, 800);
 }
-
 async function syncToSupabase(){
   if (!sb || !currentUser || syncing) return;
   syncing = true;
   try {
-    const { error } = await sb
-      .from('axik_user_data')
-      .upsert({
-        user_id: currentUser.id,
-        chats: chats.slice(0, 60),
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id' });
+    const { error } = await sb.from('axik_user_data').upsert({
+      user_id: currentUser.id,
+      chats: chats.slice(0, 60),
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
     if (error) throw error;
   } catch(e){
     logError('syncToSupabase', e);
-    if (!remoteErrorShown){
-      remoteErrorShown = true;
-      toast('Supabase: не удалось сохранить чаты');
-    }
-  } finally {
-    syncing = false;
-  }
+    if (!remoteErrorShown){ remoteErrorShown = true; toast('Supabase: не удалось сохранить чаты'); }
+  } finally { syncing = false; }
 }
-
 async function loadRemoteData(){
   if (!sb || !currentUser) return;
   try {
-    const { data, error } = await sb
-      .from('axik_user_data')
-      .select('chats')
-      .eq('user_id', currentUser.id)
-      .maybeSingle();
+    const { data, error } = await sb.from('axik_user_data').select('chats')
+      .eq('user_id', currentUser.id).maybeSingle();
     if (error) throw error;
-
     if (data && Array.isArray(data.chats) && data.chats.length){
       const map = new Map();
       for (const c of data.chats) if (c && c.id) map.set(c.id, c);
       for (const c of chats) if (c && c.id && !map.has(c.id)) map.set(c.id, c);
       chats = [...map.values()].sort((a, b) => (b.ts || 0) - (a.ts || 0));
       if (!chats.some(c => c.id === currentId)) currentId = chats[0].id;
-      saveChatsLocal();
-      renderChatList();
-      renderMessages();
+      saveChatsLocal(); renderChatList(); renderMessages();
       scheduleRemoteSync();
     } else {
       scheduleRemoteSync();
     }
   } catch(e){
     logError('loadRemoteData', e);
-    if (!remoteErrorShown){
-      remoteErrorShown = true;
-      toast('Supabase: не удалось загрузить чаты');
-    }
+    if (!remoteErrorShown){ remoteErrorShown = true; toast('Supabase: не удалось загрузить чаты'); }
   }
 }
-
 async function handleSession(session){
   const user = session?.user || null;
   currentUser = user;
   updateAccountUI();
   if (user) cleanAuthUrl();
-
-  if (user && user.id !== loadedUserId){
-    loadedUserId = user.id;
-    await loadRemoteData();
-  }
-  if (!user){ loadedUserId = null; }
+  if (user && user.id !== loadedUserId){ loadedUserId = user.id; await loadRemoteData(); }
+  if (!user) loadedUserId = null;
 }
-
 async function initAuth(){
   if (!sb) return;
   try {
     const { data } = await sb.auth.getSession();
     await handleSession(data?.session);
-    sb.auth.onAuthStateChange(async (_event, session) => {
-      await handleSession(session);
-    });
+    sb.auth.onAuthStateChange(async (_event, session) => { await handleSession(session); });
   } catch(e){ logError('initAuth', e); }
 }
 
-/* ===== auth modal ===== */
 function openAuth(){
   if (!sb){ toast('Supabase не подключён'); return; }
-  if (!window.location.protocol.startsWith('http')){
-    toast('Открой страницу через http:// или https:// — file:// не подходит для входа');
-  }
-  clearAuthMessages();
-  setAuthMode('login');
+  clearAuthMessages(); setAuthMode('login');
   $('authModal').classList.add('open');
   setTimeout(() => $('authEmail').focus(), 50);
 }
-function closeAuth(){
-  $('authModal').classList.remove('open');
-  clearAuthMessages();
-}
+function closeAuth(){ $('authModal').classList.remove('open'); clearAuthMessages(); }
 function clearAuthMessages(){
-  const err = $('authError');
-  const info = $('authInfo');
+  const err = $('authError'), info = $('authInfo');
   if (err){ err.style.display = 'none'; err.textContent = ''; }
   if (info){ info.style.display = 'none'; info.textContent = ''; }
 }
 function showAuthError(msg){
-  const err = $('authError');
-  const info = $('authInfo');
+  const err = $('authError'), info = $('authInfo');
   if (err){ err.textContent = '! ' + msg; err.style.display = 'block'; }
   if (info) info.style.display = 'none';
 }
 function showAuthInfo(msg){
-  const err = $('authError');
-  const info = $('authInfo');
+  const err = $('authError'), info = $('authInfo');
   if (info){ info.textContent = msg; info.style.display = 'block'; }
   if (err) err.style.display = 'none';
 }
-
 let authMode = 'login';
 function setAuthMode(mode){
   authMode = mode;
@@ -1667,142 +1624,85 @@ function setAuthMode(mode){
   $('authPassword').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
   clearAuthMessages();
 }
-
 async function submitAuth(){
   if (!sb){ showAuthError('Supabase не инициализирован'); return; }
-  const email = $('authEmail').value.trim();
-  const password = $('authPassword').value;
+  const email = $('authEmail').value.trim(), password = $('authPassword').value;
   if (!email || !password){ showAuthError('Введите email и пароль'); return; }
   if (password.length < 6){ showAuthError('Пароль должен быть не меньше 6 символов'); return; }
-
-  const btn = $('authSubmitBtn');
-  const oldText = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = 'Подождите…';
-  clearAuthMessages();
-
+  const btn = $('authSubmitBtn'), oldText = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Подождите…'; clearAuthMessages();
   try {
     if (authMode === 'login'){
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      await handleSession(data.session);
-      closeAuth();
-      toast('Вы вошли');
+      await handleSession(data.session); closeAuth(); toast('Вы вошли');
     } else {
       const redirectTo = currentRedirectUrl();
       const { data, error } = await sb.auth.signUp({
-        email,
-        password,
-        options: redirectTo ? { emailRedirectTo: redirectTo } : undefined
+        email, password, options: redirectTo ? { emailRedirectTo: redirectTo } : undefined
       });
       if (error) throw error;
-      if (data.session){
-        await handleSession(data.session);
-        closeAuth();
-        toast('Аккаунт создан');
-      } else {
-        showAuthInfo(
-          'Аккаунт создан. Перейдите по ссылке из письма. ' +
-          'Если ссылка ведёт на localhost:3000 — поправь Site URL и Redirect URLs в Supabase → Authentication → URL Configuration.'
-        );
-      }
+      if (data.session){ await handleSession(data.session); closeAuth(); toast('Аккаунт создан'); }
+      else showAuthInfo('Аккаунт создан. Перейди по ссылке из письма. Если ссылка ведёт на localhost:3000 — поправь Site URL и Redirect URLs в Supabase → Authentication → URL Configuration.');
     }
-  } catch(e){
-    showAuthError(e?.message || String(e));
-  } finally {
-    btn.disabled = false;
-    btn.textContent = oldText;
-  }
+  } catch(e){ showAuthError(e?.message || String(e)); }
+  finally { btn.disabled = false; btn.textContent = oldText; }
 }
-
 function onAccountClick(){
   if (!sb){ toast('Supabase не подключён'); return; }
   if (currentUser){
     if (confirm('Выйти из аккаунта ' + (currentUser.email || '') + '?')) logout();
-  } else {
-    openAuth();
-  }
+  } else openAuth();
 }
-
 function onAuthAction(){
-  if (currentUser){
-    if (confirm('Выйти из аккаунта?')) logout();
-  } else {
-    closeSettings();
-    openAuth();
-  }
+  if (currentUser){ if (confirm('Выйти из аккаунта?')) logout(); }
+  else { closeSettings(); openAuth(); }
 }
-
 async function logout(){
   if (!sb) return;
-  try {
-    await sb.auth.signOut();
-    await handleSession(null);
-    toast('Вы вышли из аккаунта');
-  } catch(e){
-    logError('logout', e);
-    toast('Не удалось выйти');
-  }
+  try { await sb.auth.signOut(); await handleSession(null); toast('Вы вышли из аккаунта'); }
+  catch(e){ logError('logout', e); toast('Не удалось выйти'); }
 }
 
 /* ============================================================
    SETTINGS
    ============================================================ */
-function openSettings(){
-  initSettingsUI();
-  $('settingsModal').classList.add('open');
-}
+function openSettings(){ initSettingsUI(); $('settingsModal').classList.add('open'); }
 function closeSettings(){ $('settingsModal').classList.remove('open'); }
 
 function initSettingsUI(){
   let theme = 'dark';
   try { theme = localStorage.getItem(K.theme) || 'dark'; } catch {}
-  const ts = $('themeSelect');
-  if (ts) ts.value = theme;
-  updateAccountUI();
-  updatePuterUI();
+  const ts = $('themeSelect'); if (ts) ts.value = theme;
+  updateAccountUI(); updateProviderUI();
 }
-
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
   try { localStorage.setItem(K.theme, t); } catch {}
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', t === 'dark' ? '#000000' : '#ffffff');
 }
-
 function resetAll(){
   if (!confirm('Удалить все чаты, настройки и логи?')) return;
   if (sb){ try { sb.auth.signOut(); } catch {} }
-  try {
-    if (window.puter?.auth?.signOut) { try { puter.auth.signOut(); } catch {} }
-  } catch {}
+  try { if (window.puter?.auth?.signOut) puter.auth.signOut(); } catch {}
   try { Object.values(K).forEach(k => localStorage.removeItem(k)); } catch {}
   location.reload();
 }
-
 function exportData(){
-  const data = {
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    chats,
-    settings: { theme: localStorage.getItem(K.theme) }
-  };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const data = { version:1, exportedAt:new Date().toISOString(), chats, settings:{ theme: localStorage.getItem(K.theme) } };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = `axik-chats-${Date.now()}.json`;
-  document.body.appendChild(a);
-  a.click();
+  a.href = url; a.download = `axik-chats-${Date.now()}.json`;
+  document.body.appendChild(a); a.click();
   setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 100);
 }
 function importData(){
   const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'application/json';
+  input.type = 'file'; input.accept = 'application/json';
   input.onchange = (ev) => {
-    const file = ev.target.files?.[0];
-    if (!file) return;
+    const file = ev.target.files?.[0]; if (!file) return;
     const fr = new FileReader();
     fr.onload = () => {
       try {
@@ -1813,13 +1713,8 @@ function importData(){
         data.chats.forEach(c => { if (c && c.id && !map.has(c.id)) map.set(c.id, c); });
         chats = [...map.values()].sort((a, b) => (b.ts || 0) - (a.ts || 0));
         if (!chats.some(c => c.id === currentId)) currentId = chats[0].id;
-        saveChats();
-        renderChatList();
-        renderMessages();
-        if (data.settings && data.settings.theme){
-          applyTheme(data.settings.theme);
-          initSettingsUI();
-        }
+        saveChats(); renderChatList(); renderMessages();
+        if (data.settings && data.settings.theme){ applyTheme(data.settings.theme); initSettingsUI(); }
         alert('Импорт завершён!');
       } catch(e){ alert('Ошибка импорта: ' + e.message); }
     };
@@ -1835,9 +1730,7 @@ function importData(){
   applyTheme(localStorage.getItem(K.theme) || 'dark');
   initSettingsUI();
 
-  $('themeSelect').addEventListener('change', () => {
-    applyTheme($('themeSelect').value);
-  });
+  $('themeSelect').addEventListener('change', () => applyTheme($('themeSelect').value));
 
   const ta = $('input');
   ta.addEventListener('input', autoResize);
@@ -1860,10 +1753,9 @@ function importData(){
   renderMessages();
   updateComposer();
   updateAccountUI();
-  updatePuterUI();
+  updateProviderUI();
 
-  /* Запускаем загрузку библиотек и гейт */
-  initGate().then(() => {
+  detectAndGate().then(() => {
     initAuth();
   });
 })();
