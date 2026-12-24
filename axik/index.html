@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
 <title>Axik — чат с ИИ</title>
 
@@ -181,6 +182,13 @@
     border-radius:10px;margin-bottom:8px;background:var(--surface-2);
     object-fit:contain;border:1px solid var(--line);
   }
+  .doc-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:5px 10px;border-radius:9px;margin-bottom:7px;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);
+    font-size:12.5px;font-weight:700;
+  }
+  .msg.assistant .doc-chip{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
   .msg-actions{
     display:flex;gap:6px;flex-wrap:wrap;
     margin-top:11px;padding-top:10px;border-top:1px solid var(--line);
@@ -192,7 +200,6 @@
   }
   .act-btn:hover{color:var(--ink);border-color:var(--line-strong)}
 
-  /* search status & sources */
   .search-status{
     font-size:12.5px;color:var(--muted);margin-bottom:10px;
     padding:7px 11px;border-radius:9px;background:var(--surface-2);
@@ -263,7 +270,7 @@
   }
   .composer-row{display:flex;gap:10px;align-items:flex-end}
   #input{
-    flex:1;min-height:48px;max-height:200px;resize:none;
+    flex:1;min-width:0;min-height:48px;max-height:200px;resize:none;
     padding:13px 16px;border-radius:15px;
     background:var(--surface-2);border:1.5px solid var(--line);
     color:var(--ink);font-family:inherit;font-size:16px;line-height:1.45;
@@ -281,6 +288,9 @@
     background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
   }
   .web-btn.active{
+    background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+  }
+  .call-btn.recording{
     background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
   }
   .account-btn.logged{font-weight:800;border-color:var(--line-strong);color:var(--ink)}
@@ -309,6 +319,20 @@
     border-radius:50%;border:1px solid #fff;background:#000;
     color:#fff;font-size:15px;line-height:1;cursor:pointer;font-family:inherit;
   }
+  .doc-preview{
+    display:none;align-items:center;gap:8px;width:fit-content;max-width:100%;
+    margin-bottom:10px;padding:8px 12px;border-radius:11px;
+    background:var(--surface-2);border:1px solid var(--line);
+    font-size:12.5px;font-weight:700;color:var(--ink);
+  }
+  .doc-preview.show{display:flex}
+  .doc-preview span:first-child{font-size:15px}
+  .doc-preview .doc-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+  .doc-rm{
+    background:none;border:none;color:var(--muted);font-size:16px;
+    cursor:pointer;line-height:1;font-family:inherit;padding:0 2px;
+  }
+  .doc-rm:hover{color:var(--ink)}
 
   /* ===== markdown ===== */
   .md-body h1,.md-body h2,.md-body h3,.md-body h4{
@@ -324,6 +348,10 @@
   .md-body ul,.md-body ol{margin:8px 0;padding-left:22px}
   .md-body li{margin:4px 0}
   .md-body strong{color:var(--ink)}
+  .md-body img{
+    max-width:100%;height:auto;border-radius:12px;border:1px solid var(--line);
+    display:block;margin:8px 0;background:var(--surface-2);
+  }
   .md-body code{
     background:var(--code-bg);padding:2px 6px;border-radius:5px;
     font-size:13.5px;font-family:ui-monospace,Menlo,monospace;
@@ -348,6 +376,17 @@
     font-family:ui-monospace,Menlo,monospace;
     background:var(--code-bg);padding:2px 6px;border-radius:5px;
   }
+
+  /* monochrome code highlighting */
+  .md-body pre code.hljs{background:none;color:var(--ink);padding:0}
+  .hljs-keyword,.hljs-built_in,.hljs-selector-tag,.hljs-name,.hljs-tag{font-weight:800}
+  .hljs-string,.hljs-title,.hljs-section,.hljs-attribute,.hljs-literal,
+  .hljs-template-tag,.hljs-template-variable,.hljs-type,.hljs-addition{font-style:italic;opacity:.92}
+  .hljs-comment,.hljs-quote{opacity:.55;font-style:italic}
+  .hljs-number,.hljs-symbol,.hljs-bullet,.hljs-variable,.hljs-regexp,.hljs-link{
+    text-decoration:underline;opacity:.88;
+  }
+  .hljs-meta,.hljs-selector-id,.hljs-selector-class{opacity:.7}
 
   /* ===== modal ===== */
   .modal{
@@ -400,6 +439,11 @@
   .auth-tabs .btn-mini{flex:1;text-align:center;padding:10px 12px;font-weight:700}
   .auth-tabs .btn-mini.active{
     background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+  }
+  .sql-details{font-size:11px;color:var(--muted)}
+  .sql-details pre{
+    white-space:pre-wrap;background:var(--code-bg);padding:8px;border-radius:8px;
+    margin-top:6px;border:1px solid var(--line);font-size:10.5px;line-height:1.4;
   }
 
   .toast{
@@ -470,10 +514,10 @@
     .msg-img{max-width:200px}
     .hint{display:none}
     header, .messages, .composer{padding-left:14px;padding-right:14px}
-    .composer-row{gap:6px}
-    .icon-btn{width:40px;height:40px;font-size:15px;border-radius:11px}
-    .send-btn{width:44px;height:44px;font-size:16px;border-radius:12px}
-    #input{padding:11px 13px;min-height:44px;border-radius:13px;font-size:16px}
+    .composer-row{gap:5px}
+    .icon-btn{width:38px;height:38px;font-size:15px;border-radius:11px}
+    .send-btn{width:42px;height:42px;font-size:16px;border-radius:12px}
+    #input{padding:11px 12px;min-height:42px;border-radius:13px;font-size:16px}
     .gate{padding:14px;align-items:flex-start;padding-top:8vh}
     .gate-card{padding:28px 20px 24px;border-radius:18px}
     .gate-title{font-size:28px}
@@ -533,15 +577,23 @@
       <img id="attachImg" alt="Превью">
       <button class="attach-rm" onclick="clearAttachment()" title="Удалить">×</button>
     </div>
+    <div class="doc-preview" id="docPreview">
+      <span>📄</span>
+      <span class="doc-name" id="docName"></span>
+      <button class="doc-rm" onclick="clearDoc()" title="Убрать документ">×</button>
+    </div>
     <div class="composer-row">
       <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="onPhotoSelected(event)">
+      <input type="file" id="docInput" accept=".txt,.md,.markdown,.csv,.json,.pdf" style="display:none" onchange="onDocSelected(event)">
       <button class="icon-btn" onclick="document.getElementById('photoInput').click()" title="Прикрепить фото">📎</button>
+      <button class="icon-btn" onclick="document.getElementById('docInput').click()" title="Прикрепить документ">📄</button>
       <button class="icon-btn web-btn" id="webBtn" onclick="toggleWebSearch()" title="Веб-поиск">🌐</button>
-      <textarea id="input" rows="1" placeholder="Напиши сообщение…"></textarea>
+      <textarea id="input" rows="1" placeholder="Напиши сообщение… (/help — команды)"></textarea>
       <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()" title="Голосовой ввод">🎤</button>
+      <button class="icon-btn call-btn" id="callBtn" onclick="toggleCall()" title="Голосовой режим">📞</button>
       <button class="send-btn" id="sendBtn" onclick="onSend()" title="Отправить">➤</button>
     </div>
-    <div class="hint">Enter — отправить · Shift+Enter — новая строка · 🌐 — поиск в интернете</div>
+    <div class="hint">Enter — отправить · Shift+Enter — новая строка · /help — команды · 🌐 поиск · 📞 звонок</div>
   </div>
 </main>
 
@@ -579,6 +631,21 @@
         </div>
       </div>
       <div class="settings-row">
+        <label>Память о пользователе</label>
+        <div class="row-btns">
+          <button class="btn-mini" onclick="showMemory()">Показать</button>
+          <button class="btn-mini" onclick="clearMemory()">Очистить</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <label>Совместный чат</label>
+        <button class="btn-mini" onclick="shareCurrentChat()">Поделиться ссылкой</button>
+      </div>
+      <div class="settings-row" id="pwaRow" style="display:none">
+        <label>Установить приложение</label>
+        <button class="btn-mini" onclick="installPWA()">Установить</button>
+      </div>
+      <div class="settings-row">
         <label>Данные</label>
         <div class="row-btns">
           <button class="btn-mini" onclick="exportData()">Экспорт</button>
@@ -592,6 +659,30 @@
           <button class="btn-mini" onclick="clearErrorLog()">Очистить</button>
         </div>
       </div>
+      <details class="sql-details">
+        <summary style="cursor:pointer">SQL для Supabase (совместные чаты и память)</summary>
+        <pre>create table if not exists public.axik_shared (
+  id text primary key,
+  data jsonb default '{}'::jsonb,
+  updated_at timestamptz default now()
+);
+alter table public.axik_shared enable row level security;
+create policy "axik_shared_select" on public.axik_shared for select using (true);
+create policy "axik_shared_insert" on public.axik_shared for insert with check (true);
+create policy "axik_shared_update" on public.axik_shared for update using (true) with check (true);
+
+create table if not exists public.axik_memory (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  memory jsonb default '[]'::jsonb,
+  updated_at timestamptz default now()
+);
+alter table public.axik_memory enable row level security;
+create policy "axik_memory_select" on public.axik_memory for select using (auth.uid() = user_id);
+create policy "axik_memory_insert" on public.axik_memory for insert with check (auth.uid() = user_id);
+create policy "axik_memory_update" on public.axik_memory for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Включи Realtime для таблицы axik_shared: Database → Replication → axik_shared</pre>
+      </details>
       <div class="settings-row">
         <label>Удалить все чаты и настройки</label>
         <button class="btn-mini danger" onclick="resetAll()">Сбросить</button>
@@ -632,21 +723,17 @@
 
 <script>
 /* ============================================================
-   Axik — чат с ИИ + веб-поиск и чтение сайтов
-   Провайдеры ИИ:
-     1) Puter AI (если доступен)
-     2) Pollinations AI (бесплатно, без ключей)
-   Веб-поиск: Wikipedia API + Jina Search + DDG API + DDG/Jina + CORS proxy
-   Чтение сайтов: r.jina.ai, резерв — allorigins / corsproxy
+   Axik — чат с ИИ + веб-поиск + команды + память + документы
    ============================================================ */
-
 const $ = id => document.getElementById(id);
 const K = {
   chats:  'axik_chats_v1',
   current:'axik_current_v1',
   theme:  'axik_theme_v1',
   errors: 'axik_errors_v1',
-  web:    'axik_web_v1'
+  web:    'axik_web_v1',
+  memory: 'axik_memory_v1',
+  pageCache: 'axik_page_cache_v1'
 };
 
 const DEFAULT_SYSTEM =
@@ -700,6 +787,14 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
+function copyText(text, okMsg){
+  if (navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(text).then(() => toast(okMsg || 'Скопировано'))
+      .catch(() => toast('Не удалось скопировать'));
+  } else {
+    toast('Не удалось скопировать');
+  }
+}
 
 /* ============================================================
    ДИНАМИЧЕСКАЯ ЗАГРУЗКА БИБЛИОТЕК
@@ -710,40 +805,31 @@ function loadScript(url, timeout = 8000){
     let done = false;
     const timer = setTimeout(() => {
       if (done) return;
-      done = true;
-      s.remove();
+      done = true; s.remove();
       reject(new Error('timeout ' + url));
     }, timeout);
-    s.src = url;
-    s.async = true;
+    s.src = url; s.async = true;
     s.onload = () => {
       if (done) return;
-      done = true;
-      clearTimeout(timer);
-      resolve();
+      done = true; clearTimeout(timer); resolve();
     };
     s.onerror = () => {
       if (done) return;
-      done = true;
-      clearTimeout(timer);
-      s.remove();
+      done = true; clearTimeout(timer); s.remove();
       reject(new Error('load error ' + url));
     };
     document.head.appendChild(s);
   });
 }
-
 function loadStyle(url){
   try {
     const l = document.createElement('link');
-    l.rel = 'stylesheet';
-    l.href = url;
+    l.rel = 'stylesheet'; l.href = url;
     document.head.appendChild(l);
   } catch {}
 }
 
 let libsPromise = null;
-
 function loadLibs(){
   if (libsPromise) return libsPromise;
   loadStyle('https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css');
@@ -752,10 +838,11 @@ function loadLibs(){
   const supabaseP = loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', 10000);
   const markedP = loadScript('https://cdn.jsdelivr.net/npm/marked/marked.min.js', 10000);
   const purifyP = loadScript('https://cdn.jsdelivr.net/npm/dompurify@3.1.0/dist/purify.min.js', 10000);
+  const hljsP = loadScript('https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/common.min.js', 10000);
   const katexP = loadScript('https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js', 10000)
     .then(() => loadScript('https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js', 10000));
 
-  libsPromise = Promise.allSettled([puterP, supabaseP, markedP, purifyP, katexP]).then(() => {
+  libsPromise = Promise.allSettled([puterP, supabaseP, markedP, purifyP, hljsP, katexP]).then(() => {
     if (window.puter) { try { puter.quiet = true; } catch {} }
     if (window.marked?.setOptions) marked.setOptions({ breaks: true, gfm: true });
     try {
@@ -765,14 +852,15 @@ function loadLibs(){
       puter: !!(window.puter && window.puter.ai && window.puter.ai.chat),
       supabase: !!sb,
       marked: !!window.marked,
-      katex: !!window.katex
+      katex: !!window.katex,
+      hljs: !!window.hljs
     };
   });
   return libsPromise;
 }
 
 /* ============================================================
-   MARKDOWN + KATEX
+   MARKDOWN + KATEX + HIGHLIGHT
    ============================================================ */
 function katexHtml(tex, displayMode){
   const clean = String(tex ?? '').trim();
@@ -822,7 +910,7 @@ function renderMarkdown(md){
   } else {
     html = escapeHtml(text).replace(/\n/g, '<br>');
   }
-  if (window.DOMPurify) html = DOMPurify.sanitize(html);
+  if (window.DOMPurify) html = DOMPurify.sanitize(html, { ADD_ATTR: ['target'] });
 
   html = html.replace(/AXIKMATH(\d+)X/g, (_m, i) => mathStore[Number(i)] ?? '');
   html = html.replace(/AXIKCODEBLOCK(\d+)X/g, (_m, i) => {
@@ -854,6 +942,137 @@ function renderMath(root){
   } catch {}
 }
 
+function highlightCode(root){
+  if (!root || !window.hljs) return;
+  root.querySelectorAll('pre code').forEach(el => {
+    if (el.dataset.hljs === '1') return;
+    try { hljs.highlightElement(el); el.dataset.hljs = '1'; } catch {}
+  });
+}
+
+/* ============================================================
+   PAGE CACHE (1 час)
+   ============================================================ */
+function pageCacheGet(url){
+  try {
+    const arr = loadJSON(K.pageCache, []);
+    const now = Date.now();
+    const hit = arr.find(x => x.url === url && now - x.ts < 3600000);
+    return hit ? hit.text : null;
+  } catch { return null; }
+}
+function pageCacheSet(url, text){
+  try {
+    let arr = loadJSON(K.pageCache, []);
+    arr = arr.filter(x => x.url !== url);
+    arr.unshift({ url, ts: Date.now(), text: String(text).slice(0, 12000) });
+    saveJSON(K.pageCache, arr.slice(0, 20));
+  } catch {}
+}
+
+/* ============================================================
+   MEMORY
+   ============================================================ */
+let userMemory = loadJSON(K.memory, []);
+if (!Array.isArray(userMemory)) userMemory = [];
+let memorySyncTimer = null;
+let memoryTableWarned = false;
+
+function saveMemoryLocal(){
+  saveJSON(K.memory, userMemory.slice(0, 30));
+}
+function scheduleMemorySync(){
+  if (!sb || !currentUser) return;
+  clearTimeout(memorySyncTimer);
+  memorySyncTimer = setTimeout(syncMemoryToSupabase, 1000);
+}
+function saveMemory(){
+  saveMemoryLocal();
+  scheduleMemorySync();
+}
+function addMemory(fact){
+  const f = String(fact || '').replace(/\s+/g, ' ').trim();
+  if (!f || f.length < 2) return;
+  if (userMemory.some(x => x.toLowerCase() === f.toLowerCase())) return;
+  userMemory.unshift(f);
+  userMemory = userMemory.slice(0, 30);
+  saveMemory();
+}
+function extractMemoryFromText(text){
+  const t = String(text || '').trim();
+  if (!t) return;
+
+  const rem = t.match(/^запомни[,\s:]+([\s\S]+)$/i);
+  if (rem) addMemory(rem[1]);
+
+  let m;
+  if ((m = t.match(/(?:меня зовут|моё имя|мое имя)\s+([A-Za-zА-Яа-яЁё-]{2,30})/i)))
+    addMemory('Пользователя зовут ' + m[1]);
+  if ((m = t.match(/(?:я учусь|учусь)\s+в\s+(\d{1,2})\s*классе/i)))
+    addMemory('Пользователь учится в ' + m[1] + ' классе');
+  if ((m = t.match(/(?:мне|у меня)\s+(\d{1,2})\s*(?:лет|года|год)/i)))
+    addMemory('Пользователю ' + m[1] + ' лет');
+  if ((m = t.match(/(?:я живу|живу)\s+в\s+([A-Za-zА-Яа-яЁё\s-]{2,40})/i)))
+    addMemory('Пользователь живёт в ' + m[1].trim());
+  if ((m = t.match(/(?:я люблю|мне нравится|мне нравятся)\s+(.{2,60})/i)))
+    addMemory('Пользователь любит: ' + m[1].trim());
+  if ((m = t.match(/(?:я работаю|работаю)\s+(.{2,60})/i)))
+    addMemory('Пользователь работает: ' + m[1].trim());
+}
+function showMemory(){
+  if (!userMemory.length){ alert('Память пуста.'); return; }
+  alert('Память о пользователе:\n\n- ' + userMemory.join('\n- '));
+}
+function clearMemory(){
+  if (!confirm('Очистить память о пользователе?')) return;
+  userMemory = [];
+  saveMemory();
+  toast('Память очищена');
+}
+async function syncMemoryToSupabase(){
+  if (!sb || !currentUser) return;
+  try {
+    const { error } = await sb.from('axik_memory').upsert({
+      user_id: currentUser.id,
+      memory: userMemory.slice(0, 30),
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
+    if (error) throw error;
+  } catch(e){
+    if (!memoryTableWarned){
+      memoryTableWarned = true;
+      logError('syncMemoryToSupabase', e);
+    }
+  }
+}
+async function loadRemoteMemory(){
+  if (!sb || !currentUser) return;
+  try {
+    const { data, error } = await sb.from('axik_memory')
+      .select('memory').eq('user_id', currentUser.id).maybeSingle();
+    if (error) throw error;
+    if (data && Array.isArray(data.memory)){
+      let changed = false;
+      for (const f of data.memory){
+        const fact = String(f || '').trim();
+        if (fact && !userMemory.some(x => x.toLowerCase() === fact.toLowerCase())){
+          userMemory.unshift(fact);
+          changed = true;
+        }
+      }
+      if (changed){
+        userMemory = userMemory.slice(0, 30);
+        saveMemoryLocal();
+      }
+    }
+  } catch(e){
+    if (!memoryTableWarned){
+      memoryTableWarned = true;
+      logError('loadRemoteMemory', e);
+    }
+  }
+}
+
 /* ============================================================
    WEB SEARCH & PAGE READING
    ============================================================ */
@@ -868,41 +1087,33 @@ function updateWebBtn(){
     ? 'Веб-поиск включён (авто). Нажми, чтобы выключить'
     : 'Веб-поиск выключен. Нажми, чтобы включить';
 }
-
 function toggleWebSearch(){
   webSearchEnabled = !webSearchEnabled;
   try { localStorage.setItem(K.web, webSearchEnabled ? '1' : '0'); } catch {}
   updateWebBtn();
   toast(webSearchEnabled ? 'Веб-поиск включён (авто)' : 'Веб-поиск выключен');
 }
-
 function shortHost(u){
   try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return String(u || '').slice(0, 40); }
 }
-
 function extractUrls(text){
   const re = /https?:\/\/[^\s<>"'\)\]]+/gi;
   return [...new Set((text.match(re) || []).map(u => u.replace(/[.,;!?]+$/, '')))];
 }
-
 function stripWebPrefix(text){
   const raw = String(text || '');
   const m = raw.match(/^\s*(?:\/web|!web|\/search|!search|гугли|загугли|поищи)\s+([\s\S]+)$/i);
   if (m) return { text: m[1].trim(), force: true };
   return { text: raw, force: false };
 }
-
 function needsWebSearch(text, force){
   if (force) return true;
   if (!webSearchEnabled) return false;
   const raw = String(text || '').trim();
   if (!raw) return false;
   if (extractUrls(raw).length) return true;
-
   const low = raw.toLowerCase();
-  if (/^(привет|здравствуй|хай|hi|hello|как дела|спасибо|пока|доброе утро|добрый день|добрый вечер|ок|окей|да|нет)[\s!?.]*$/i.test(low)){
-    return false;
-  }
+  if (/^(привет|здравствуй|хай|hi|hello|как дела|спасибо|пока|доброе утро|добрый день|добрый вечер|ок|окей|да|нет)[\s!?.]*$/i.test(low)) return false;
   const re = /(найди|поищи|погугли|загугли|гугл|поиск|ищи|в интернете|в сети|ссылк|сайт|новост|курс|погод|кто такой|кто такая|что такое|что значит|где находится|когда (был|была|было|родился|родилась|вышел|вышла|произошло)|сколько стоит|последн|сейчас|актуальн|сегодня|вчера|отзыв|сравн|характеристик|рейтинг|цена|купить|скачать|официальн|биограф|истори|результат|счёт|матч|таблиц|расписан|документац|github|расскажи (о|про)|что ты знаешь (о|про)|информаци)/i;
   if (re.test(low)) return true;
   if (low.includes('?') && low.length > 14) return true;
@@ -912,16 +1123,11 @@ function needsWebSearch(text, force){
 async function fetchWithTimeout(url, opts = {}, ms = 10000){
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), ms);
-  try {
-    return await fetch(url, { ...opts, signal: ctrl.signal });
-  } finally {
-    clearTimeout(t);
-  }
+  try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+  finally { clearTimeout(t); }
 }
-
 function normalizeSearchResults(arr){
-  const out = [];
-  const seen = new Set();
+  const out = []; const seen = new Set();
   for (const r of arr){
     if (!r || !r.url) continue;
     let u = String(r.url).trim();
@@ -946,17 +1152,14 @@ function normalizeSearchResults(arr){
   return out;
 }
 
-/* --- Search providers --- */
 async function searchWikipedia(query){
-  const langs = ['ru', 'en'];
-  const out = [];
+  const langs = ['ru', 'en']; const out = [];
   await Promise.allSettled(langs.map(async (lang) => {
     const api = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&utf8=1&format=json&origin=*&srlimit=3`;
     const res = await fetchWithTimeout(api, {}, 8000);
     if (!res.ok) return;
     const j = await res.json();
-    const items = j?.query?.search || [];
-    for (const it of items){
+    for (const it of (j?.query?.search || [])){
       out.push({
         title: it.title,
         url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(String(it.title).replace(/ /g, '_'))}`,
@@ -966,12 +1169,8 @@ async function searchWikipedia(query){
   }));
   return out;
 }
-
 async function searchJina(query){
-  const url = 'https://s.jina.ai/' + encodeURIComponent(query);
-  const res = await fetchWithTimeout(url, {
-    headers: { 'Accept': 'application/json' }
-  }, 11000);
+  const res = await fetchWithTimeout('https://s.jina.ai/' + encodeURIComponent(query), { headers:{ 'Accept':'application/json' } }, 11000);
   if (!res.ok) throw new Error('jina search ' + res.status);
   const ct = res.headers.get('content-type') || '';
   const body = await res.text();
@@ -981,133 +1180,77 @@ async function searchJina(query){
       const j = JSON.parse(body);
       const data = j.data || j.results || j;
       if (Array.isArray(data)){
-        for (const x of data){
-          out.push({
-            title: x.title,
-            url: x.url || x.link,
-            snippet: x.content || x.description || x.snippet || ''
-          });
-        }
+        for (const x of data) out.push({ title:x.title, url:x.url||x.link, snippet:x.content||x.description||x.snippet||'' });
         return out;
       }
     } catch {}
   }
-  const linkRe = /\[([^\]]{2,140})\]\((https?:\/\/[^)\s]+)\)/g;
-  let m;
-  while ((m = linkRe.exec(body)) !== null){
-    out.push({ title: m[1], url: m[2], snippet: '' });
-  }
+  const linkRe = /\[([^\]]{2,140})\]\((https?:\/\/[^)\s]+)\)/g; let m;
+  while ((m = linkRe.exec(body)) !== null) out.push({ title:m[1], url:m[2], snippet:'' });
   return out;
 }
-
 async function searchDDGApi(query){
-  const res = await fetchWithTimeout(
-    'https://api.duckduckgo.com/?q=' + encodeURIComponent(query) + '&format=json&no_html=1&skip_disambig=1',
-    {}, 8000
-  );
+  const res = await fetchWithTimeout('https://api.duckduckgo.com/?q=' + encodeURIComponent(query) + '&format=json&no_html=1&skip_disambig=1', {}, 8000);
   if (!res.ok) throw new Error('ddg api ' + res.status);
-  const j = await res.json();
-  const out = [];
-  if (j.AbstractText && j.AbstractURL){
-    out.push({ title: j.Heading || j.AbstractSource || 'DuckDuckGo', url: j.AbstractURL, snippet: j.AbstractText });
-  }
-  const topics = j.RelatedTopics || [];
-  for (const t of topics){
-    if (t.FirstURL && t.Text){
-      out.push({ title: t.Text.slice(0, 90), url: t.FirstURL, snippet: t.Text });
-    } else if (Array.isArray(t.Topics)){
-      for (const sub of t.Topics){
-        if (sub.FirstURL && sub.Text) out.push({ title: sub.Text.slice(0, 90), url: sub.FirstURL, snippet: sub.Text });
-      }
-    }
+  const j = await res.json(); const out = [];
+  if (j.AbstractText && j.AbstractURL) out.push({ title:j.Heading || j.AbstractSource || 'DuckDuckGo', url:j.AbstractURL, snippet:j.AbstractText });
+  for (const t of (j.RelatedTopics || [])){
+    if (t.FirstURL && t.Text) out.push({ title:t.Text.slice(0,90), url:t.FirstURL, snippet:t.Text });
+    else if (Array.isArray(t.Topics)) for (const sub of t.Topics) if (sub.FirstURL && sub.Text) out.push({ title:sub.Text.slice(0,90), url:sub.FirstURL, snippet:sub.Text });
   }
   return out;
 }
-
 async function searchDDGViaJina(query){
   const ddg = 'http://html.duckduckgo.com/html/?q=' + encodeURIComponent(query);
-  const res = await fetchWithTimeout('https://r.jina.ai/' + ddg, {
-    headers: { 'Accept': 'text/plain' }
-  }, 11000);
+  const res = await fetchWithTimeout('https://r.jina.ai/' + ddg, { headers:{ 'Accept':'text/plain' } }, 11000);
   if (!res.ok) throw new Error('ddg jina ' + res.status);
-  const body = await res.text();
-  const out = [];
-  const linkRe = /\[([^\]]{2,160})\]\((https?:\/\/[^)\s]+)\)/g;
-  let m;
+  const body = await res.text(); const out = [];
+  const linkRe = /\[([^\]]{2,160})\]\((https?:\/\/[^)\s]+)\)/g; let m;
   while ((m = linkRe.exec(body)) !== null){
     const u = m[2];
     if (/duckduckgo\.com/i.test(u)) continue;
-    out.push({ title: m[1], url: u, snippet: '' });
+    out.push({ title:m[1], url:u, snippet:'' });
   }
   return out;
 }
-
 async function searchDDGProxy(query){
   const ddg = 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(query);
-  const res = await fetchWithTimeout(
-    'https://api.allorigins.win/raw?url=' + encodeURIComponent(ddg), {}, 10000
-  );
+  const res = await fetchWithTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(ddg), {}, 10000);
   if (!res.ok) throw new Error('ddg proxy ' + res.status);
   const html = await res.text();
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const out = [];
   doc.querySelectorAll('.result').forEach(el => {
-    const a = el.querySelector('.result__a');
-    if (!a) return;
+    const a = el.querySelector('.result__a'); if (!a) return;
     let href = a.getAttribute('href') || '';
-    try {
-      const m = href.match(/[?&]uddg=([^&]+)/);
-      if (m) href = decodeURIComponent(m[1]);
-    } catch {}
+    try { const m = href.match(/[?&]uddg=([^&]+)/); if (m) href = decodeURIComponent(m[1]); } catch {}
     if (href.startsWith('//')) href = 'https:' + href;
     if (!/^https?:\/\//i.test(href)) return;
     const sn = el.querySelector('.result__snippet')?.textContent || '';
-    out.push({ title: a.textContent.trim(), url: href, snippet: sn.trim() });
+    out.push({ title:a.textContent.trim(), url:href, snippet:sn.trim() });
   });
   return out;
 }
-
 function collectFast(promises, shouldStop, minCount = 3, graceMs = 2500){
   return new Promise((resolve) => {
-    let results = [];
-    let pending = promises.length;
-    let finished = false;
-    let graceTimer = null;
-
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      if (graceTimer) clearTimeout(graceTimer);
-      resolve(normalizeSearchResults(results));
-    };
+    let results = []; let pending = promises.length; let finished = false; let graceTimer = null;
+    const finish = () => { if (finished) return; finished = true; if (graceTimer) clearTimeout(graceTimer); resolve(normalizeSearchResults(results)); };
     const maybeFinish = () => {
       if (results.length >= minCount) finish();
       else if (results.length > 0 && !graceTimer) graceTimer = setTimeout(finish, graceMs);
       if (pending === 0) finish();
     };
-
     for (const p of promises){
       Promise.resolve(p).then(arr => {
         if (Array.isArray(arr)) results = results.concat(arr);
         pending--;
-        if (shouldStop?.()) finish();
-        else maybeFinish();
-      }).catch(() => {
-        pending--;
-        if (pending === 0) finish();
-      });
+        if (shouldStop?.()) finish(); else maybeFinish();
+      }).catch(() => { pending--; if (pending === 0) finish(); });
     }
   });
 }
-
 async function searchWeb(query, shouldStop){
-  const tasks = [
-    searchWikipedia(query),
-    searchJina(query),
-    searchDDGApi(query),
-    searchDDGViaJina(query),
-    searchDDGProxy(query)
-  ];
+  const tasks = [searchWikipedia(query), searchJina(query), searchDDGApi(query), searchDDGViaJina(query), searchDDGProxy(query)];
   const res = await collectFast(tasks, shouldStop, 3, 2500);
   return res.slice(0, 5);
 }
@@ -1117,18 +1260,20 @@ async function readPage(url, shouldStop){
   if (!cleanUrl) return '';
   if (!/^https?:\/\//i.test(cleanUrl)) cleanUrl = 'https://' + cleanUrl;
 
-  // 1) Jina Reader
+  const cached = pageCacheGet(cleanUrl);
+  if (cached) return cached;
+
   try {
     if (shouldStop?.()) return '';
-    const res = await fetchWithTimeout('https://r.jina.ai/' + cleanUrl, {
-      headers: { 'Accept': 'text/plain' }
-    }, 12000);
+    const res = await fetchWithTimeout('https://r.jina.ai/' + cleanUrl, { headers:{ 'Accept':'text/plain' } }, 12000);
     if (res.ok){
       let txt = await res.text();
       if (txt && txt.length > 80){
         txt = txt.replace(/!\[[^\]]*\]\([^)]+\)/g, '');
         txt = txt.replace(/\n{3,}/g, '\n\n').trim();
-        return txt.slice(0, 3200);
+        const out = txt.slice(0, 3200);
+        pageCacheSet(cleanUrl, out);
+        return out;
       }
     }
   } catch(e){ logError('readPage jina', e); }
@@ -1146,13 +1291,19 @@ async function readPage(url, shouldStop){
     return t.slice(0, 2800);
   };
 
-  try { return await viaProxy('https://api.allorigins.win/raw?url=' + encodeURIComponent(cleanUrl)); }
-  catch(e){ logError('readPage allorigins', e); }
+  try {
+    const t = await viaProxy('https://api.allorigins.win/raw?url=' + encodeURIComponent(cleanUrl));
+    pageCacheSet(cleanUrl, t);
+    return t;
+  } catch(e){ logError('readPage allorigins', e); }
 
   if (shouldStop?.()) return '';
 
-  try { return await viaProxy('https://corsproxy.io/?url=' + encodeURIComponent(cleanUrl)); }
-  catch(e){ logError('readPage corsproxy', e); }
+  try {
+    const t = await viaProxy('https://corsproxy.io/?url=' + encodeURIComponent(cleanUrl));
+    pageCacheSet(cleanUrl, t);
+    return t;
+  } catch(e){ logError('readPage corsproxy', e); }
 
   return '';
 }
@@ -1164,8 +1315,6 @@ async function gatherWebData(rawQuery, force, shouldStop, onStatus){
   const searchQuery = query.length > 220 ? query.slice(0, 220) : query;
 
   let sources = [];
-
-  // 1. Если пользователь дал ссылку — читаем её
   if (urls.length){
     onStatus?.(`📄 Читаю указанный сайт: ${shortHost(urls[0])}…`);
     for (let i = 0; i < Math.min(urls.length, 2); i++){
@@ -1173,8 +1322,7 @@ async function gatherWebData(rawQuery, force, shouldStop, onStatus){
       const text = await readPage(urls[i], shouldStop);
       if (text){
         sources.push({
-          title: shortHost(urls[i]),
-          url: urls[i],
+          title: shortHost(urls[i]), url: urls[i],
           snippet: text.slice(0, 200).replace(/\s+/g, ' ') + '…',
           content: text
         });
@@ -1182,13 +1330,11 @@ async function gatherWebData(rawQuery, force, shouldStop, onStatus){
     }
   }
 
-  // 2. Если ссылок нет или прочитать не удалось — ищем в интернете
   if (!urls.length || sources.length === 0){
     if (searchQuery && !shouldStop?.()){
       onStatus?.(`🔎 Ищу в интернете: «${searchQuery.slice(0, 70)}»…`);
       const found = await searchWeb(searchQuery, shouldStop);
       if (shouldStop?.()) return { sources: [], context: '', query: searchQuery };
-
       const toRead = found.slice(0, 3);
       if (toRead.length){
         onStatus?.(`📄 Читаю ${toRead.length} сайт${toRead.length === 1 ? '' : 'а'}…`);
@@ -1199,11 +1345,9 @@ async function gatherWebData(rawQuery, force, shouldStop, onStatus){
         for (const rr of readResults){
           if (rr.status === 'fulfilled'){
             const v = rr.value;
-            if (v.content) sources.push(v);
-            else sources.push({ ...v, content: '' });
+            if (v.content) sources.push(v); else sources.push({ ...v, content: '' });
           }
         }
-        // Если ни одна страница не прочиталась, используем сниппеты поиска
         if (!sources.some(s => s.content) && found.length){
           sources = found.slice(0, 4).map(s => ({ ...s, content: s.snippet || '' }));
         }
@@ -1213,17 +1357,13 @@ async function gatherWebData(rawQuery, force, shouldStop, onStatus){
     }
   }
 
-  // Дедупликация
-  const dedup = [];
-  const seen = new Set();
+  const dedup = []; const seen = new Set();
   for (const s of sources){
     const k = (s.url || '').replace(/\/+$/, '').toLowerCase();
     if (!k || seen.has(k)) continue;
-    seen.add(k);
-    dedup.push(s);
+    seen.add(k); dedup.push(s);
   }
   const finalSources = dedup.slice(0, 4);
-
   const parts = [];
   for (let i = 0; i < finalSources.length; i++){
     const s = finalSources[i];
@@ -1232,16 +1372,122 @@ async function gatherWebData(rawQuery, force, shouldStop, onStatus){
     parts.push(`--- Источник ${i+1}: ${s.title || shortHost(s.url)} (${s.url}) ---\n${body.slice(0, 2600)}`);
   }
   const context = parts.join('\n\n').slice(0, 9000);
-
   return {
     sources: finalSources.map(s => ({
-      title: s.title || shortHost(s.url),
-      url: s.url,
+      title: s.title || shortHost(s.url), url: s.url,
       snippet: (s.snippet || (s.content || '').slice(0, 180) || '').replace(/\s+/g, ' ').trim()
     })),
-    context,
-    query: searchQuery
+    context, query: searchQuery
   };
+}
+
+/* ============================================================
+   COMMANDS & TITLE AI
+   ============================================================ */
+function parseSlashCommand(raw){
+  const m = String(raw || '').trim().match(/^\/([a-zа-яё0-9_-]+)(?:\s+([\s\S]*))?$/i);
+  if (!m) return null;
+  return { cmd: m[1].toLowerCase(), rest: (m[2] || '').trim() };
+}
+async function callMiniAI(prompt){
+  try {
+    const res = await fetch('https://text.pollinations.ai/openai?referrer=axik', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'openai', messages: [{ role: 'user', content: prompt }], stream: false, private: true })
+    });
+    if (res.ok){
+      const j = await res.json();
+      const t = (j?.choices?.[0]?.message?.content || '').trim();
+      if (t) return t;
+    }
+  } catch(e){ logError('callMiniAI pollinations', e); }
+
+  if (window.puter?.ai?.chat){
+    try {
+      const raw = await puter.ai.chat([{ role:'user', content: prompt }], { model: 'gpt-4o-mini' });
+      const t = aiText(raw).trim();
+      if (t) return t;
+    } catch(e){ logError('callMiniAI puter', e); }
+  }
+  return '';
+}
+let titleGenBusy = false;
+async function autoTitleIfNeeded(chatId, userText){
+  if (titleGenBusy) return;
+  const chat = chats.find(c => c.id === chatId);
+  if (!chat || chat.titleAuto || chat.sharedId) return;
+  if (!userText || !String(userText).trim()) return;
+  titleGenBusy = true;
+  try {
+    const prompt = `Придумай короткое название для чата (2-5 слов, на русском, без кавычек и точки) по теме сообщения пользователя: "${String(userText).slice(0, 300)}". Ответь только названием.`;
+    const title = await callMiniAI(prompt);
+    const clean = String(title || '').replace(/^["'«»]+|["'«»]+$/g, '').replace(/\s+/g, ' ').trim().slice(0, 48);
+    const ch = chats.find(c => c.id === chatId);
+    if (ch && clean && clean.length >= 3){
+      ch.title = clean;
+      ch.titleAuto = true;
+      saveChats();
+      renderChatList();
+    }
+  } catch(e){ logError('autoTitle', e); }
+  finally { titleGenBusy = false; }
+}
+
+/* ============================================================
+   DOCUMENTS
+   ============================================================ */
+let pendingDoc = null;
+function onDocSelected(ev){
+  const file = ev.target.files?.[0];
+  ev.target.value = '';
+  if (file) handleDocFile(file);
+}
+async function readPdf(file){
+  await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', 12000);
+  if (!window.pdfjsLib) throw new Error('pdf.js не загрузился');
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  const data = await file.arrayBuffer();
+  const pdf = await window.pdfjsLib.getDocument({ data }).promise;
+  let text = '';
+  const maxPages = Math.min(pdf.numPages, 25);
+  for (let i = 1; i <= maxPages; i++){
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    text += tc.items.map(x => x.str).join(' ') + '\n';
+    if (text.length > 40000) break;
+  }
+  return text.trim();
+}
+async function handleDocFile(file){
+  const name = file.name || 'документ';
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  try {
+    let text = '';
+    if (ext === 'pdf'){
+      toast('Читаю PDF…');
+      text = await readPdf(file);
+    } else if (file.size > 2 * 1024 * 1024){
+      alert('Текстовый файл слишком большой (макс 2 МБ).');
+      return;
+    } else {
+      text = await file.text();
+    }
+    text = String(text || '').replace(/\r\n/g, '\n').trim();
+    if (!text){ alert('Не удалось извлечь текст из файла.'); return; }
+    pendingDoc = { name, text: text.slice(0, 40000) };
+    $('docName').textContent = name + ' · ' + Math.round(pendingDoc.text.length / 1024) + ' КБ';
+    $('docPreview').classList.add('show');
+    toast('Документ прикреплён');
+  } catch(e){
+    logError('handleDocFile', e);
+    alert('Не удалось прочитать файл: ' + (e?.message || e));
+  }
+}
+function clearDoc(){
+  pendingDoc = null;
+  $('docName').textContent = '';
+  $('docPreview').classList.remove('show');
 }
 
 /* ============================================================
@@ -1264,6 +1510,7 @@ function saveChatsLocal(){
 function saveChats(){
   saveChatsLocal();
   scheduleRemoteSync();
+  scheduleSharedPush();
 }
 
 /* ============================================================
@@ -1313,7 +1560,7 @@ function welcomeHTML(){
   return `<div class="welcome">
     <div class="welcome-logo">A</div>
     <h2>Привет, я Axik 👋</h2>
-    <p>ИИ-собеседник с веб-поиском. Спроси что угодно — найду в интернете, прочитаю сайты и отвечу с источниками.</p>
+    <p>ИИ-собеседник с веб-поиском, картинками, памятью и документами. Спроси что угодно — найду, прочитаю сайты и отвечу с источниками.</p>
     <div class="suggests">
       ${qs.map(q => `<button class="suggest" data-q="${escapeHtml(q)}" onclick="quick(this.dataset.q)">${escapeHtml(q)}</button>`).join('')}
     </div>
@@ -1339,6 +1586,7 @@ function messageHTML(m, i, arr){
       <div class="avatar me">Я</div>
       <div class="bubble">
         ${m.image ? `<img class="msg-img" src="${m.image}" alt="фото">` : ''}
+        ${m.docName ? `<div class="doc-chip">📄 ${escapeHtml(m.docName)}</div>` : ''}
         ${m.content ? `<div class="user-text">${escapeHtml(m.content)}</div>` : ''}
       </div>
     </div>`;
@@ -1362,6 +1610,8 @@ function messageHTML(m, i, arr){
       ${sourcesHTML(m.sources)}
       <div class="msg-actions">
         <button class="act-btn" onclick="copyMsg(${i})">📋 Копировать</button>
+        <button class="act-btn" onclick="shareMsg(${i})">📤 Поделиться</button>
+        <button class="act-btn" onclick="forkChat(${i})">🌿 Ветка</button>
         ${isLast && !generating ? `<button class="act-btn" onclick="regenerate()">🔄 Заново</button>` : ''}
       </div>
     </div>
@@ -1375,6 +1625,7 @@ function renderMessages(){
     ? chat.messages.map((m, i, arr) => messageHTML(m, i, arr)).join('')
     : welcomeHTML();
   renderMath(el);
+  highlightCode(el);
   scrollBottom();
 }
 function scrollBottom(){
@@ -1387,9 +1638,31 @@ function copyMsg(i){
   if (Array.isArray(m.sources) && m.sources.length){
     txt += '\n\nИсточники:\n' + m.sources.map((s, n) => `${n+1}. ${s.title || shortHost(s.url)} — ${s.url}`).join('\n');
   }
-  if (navigator.clipboard?.writeText){
-    navigator.clipboard.writeText(txt).then(() => toast('Скопировано')).catch(() => toast('Не удалось скопировать'));
+  copyText(txt, 'Скопировано');
+}
+async function shareMsg(i){
+  const m = currentChat().messages[i]; if (!m) return;
+  const text = m.content || '';
+  if (navigator.share){
+    try { await navigator.share({ title: 'Axik', text }); return; } catch {}
   }
+  copyText(text, 'Скопировано для отправки');
+}
+function forkChat(index){
+  if (generating){ toast('Axik ещё отвечает…'); return; }
+  const chat = currentChat();
+  const msgs = chat.messages.slice(0, index + 1).map(m => ({ ...m }));
+  const nc = {
+    id: uid(),
+    title: 'Ветка: ' + (chat.title || 'Чат'),
+    messages: msgs,
+    ts: Date.now(),
+    titleAuto: true
+  };
+  chats.unshift(nc);
+  currentId = nc.id;
+  saveChats(); renderChatList(); renderMessages(); closeSidebar();
+  toast('Создана ветка чата');
 }
 function regenerate(){
   if (generating) return;
@@ -1400,6 +1673,35 @@ function regenerate(){
 }
 function quick(text){
   $('input').value = text; autoResize(); onSend();
+}
+
+function pushUserMessage(content, image, docName){
+  const chat = currentChat();
+  chat.messages.push({
+    role: 'user', content,
+    image: image || null,
+    docName: docName || null,
+    ts: Date.now()
+  });
+  if (!chat.title || chat.title === 'Новый чат') chat.title = String(content || 'Чат').slice(0, 48);
+  saveChats(); renderChatList(); renderMessages();
+}
+function pushSimpleAssistant(text){
+  const chat = currentChat();
+  chat.messages.push({ role: 'assistant', content: text, ts: Date.now() });
+  saveChats(); renderMessages();
+  if (callActive){ callAwaiting = false; speakAndContinue(text); }
+}
+function pushCommandHelp(){
+  const chat = currentChat();
+  chat.messages.push({ role: 'user', content: '/help', ts: Date.now() });
+  chat.messages.push({
+    role: 'assistant',
+    content: '**Команды Axik:**\n\n- `/img описание` — сгенерировать картинку\n- `/web запрос` — принудительный веб-поиск\n- `/short запрос` — короткий ответ\n- `/translate en текст` — перевод\n- `/remember факт` — запомнить о вас\n- `/clear` — очистить текущий чат\n- `/new` — новый чат\n- `/help` — эта справка\n\nКнопка 🌐 включает авто-поиск, 📄 прикрепляет документ, 📞 запускает голосовой режим.',
+    ts: Date.now()
+  });
+  saveChats(); renderChatList(); renderMessages();
+  if (callActive){ callAwaiting = false; startCallRecognition(); }
 }
 
 /* ============================================================
@@ -1420,22 +1722,130 @@ function updateComposer(){
   else { btn.textContent = '➤'; btn.classList.remove('stop'); btn.title = 'Отправить'; }
 }
 
+function generateImage(prompt){
+  const chat = currentChat();
+  const seed = Math.floor(Math.random() * 1e6);
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true&seed=${seed}`;
+  const assistant = {
+    role: 'assistant',
+    content: `![${prompt}](${url})\n\n_Сгенерировано Pollinations по запросу: ${prompt}_`,
+    ts: Date.now(),
+    model: 'pollinations-image',
+    streaming: false,
+    imageGen: true
+  };
+  chat.messages.push(assistant);
+  chat.title = chat.title === 'Новый чат' ? ('🖼 ' + prompt.slice(0, 40)) : chat.title;
+  saveChats(); renderChatList(); renderMessages();
+  toast('Картинка готова');
+  if (callActive){ callAwaiting = false; speakAndContinue('Картинка готова'); }
+}
+
 async function onSend(){
   if (generating){ abortFlag = true; return; }
 
   await loadLibs();
   const ok = await ensureReadyForSend();
-  if (!ok) return;
+  if (!ok){
+    if (callActive){ callAwaiting = false; startCallRecognition(); }
+    return;
+  }
+  if (callActive){ try { speechSynthesis.cancel(); } catch {} callSpeaking = false; stopCallRecognition(); }
 
   const input = $('input');
-  const text = input.value.trim();
-  if (!text && !pendingImage) return;
+  const raw = input.value.trim();
+  if (!raw && !pendingImage && !pendingDoc){
+    if (callActive){ callAwaiting = false; startCallRecognition(); }
+    return;
+  }
+
+  let rawText = raw;
+  let forceWeb = false;
+  let cmd = '';
+
+  const cmdObj = parseSlashCommand(raw);
+  const known = ['new','clear','help','remember','img','web','short','translate'];
+  if (cmdObj && known.includes(cmdObj.cmd)){
+    if (cmdObj.cmd === 'new'){
+      input.value = ''; autoResize();
+      if (callActive){ callAwaiting = false; startCallRecognition(); }
+      newChat(); return;
+    }
+    if (cmdObj.cmd === 'clear'){
+      const c = currentChat(); c.messages = [];
+      saveChats(); renderMessages();
+      input.value = ''; autoResize(); toast('Чат очищен');
+      if (callActive){ callAwaiting = false; startCallRecognition(); }
+      return;
+    }
+    if (cmdObj.cmd === 'help'){
+      input.value = ''; autoResize();
+      pushCommandHelp();
+      return;
+    }
+    if (cmdObj.cmd === 'remember'){
+      input.value = ''; autoResize();
+      if (cmdObj.rest){
+        addMemory(cmdObj.rest);
+        pushUserMessage('/remember ' + cmdObj.rest, null, null);
+        pushSimpleAssistant('Запомнил: ' + cmdObj.rest);
+      } else {
+        pushSimpleAssistant('Напиши так: `/remember меня зовут ...`');
+      }
+      return;
+    }
+    if (cmdObj.cmd === 'img'){
+      const prompt = cmdObj.rest || 'красивая абстракция';
+      input.value = ''; autoResize(); clearAttachment(); clearDoc();
+      pushUserMessage('/img ' + prompt, null, null);
+      generateImage(prompt);
+      return;
+    }
+    if (cmdObj.cmd === 'web'){
+      forceWeb = true;
+      rawText = cmdObj.rest;
+    } else if (cmdObj.cmd === 'short'){
+      cmd = 'short';
+      rawText = cmdObj.rest;
+    } else if (cmdObj.cmd === 'translate'){
+      const m = cmdObj.rest.match(/^(\S+)\s+([\s\S]+)$/);
+      if (m){
+        cmd = 'translate';
+        rawText = `Переведи на ${m[1]}: ${m[2]}`;
+      } else {
+        rawText = raw;
+      }
+    }
+  } else {
+    const sp = stripWebPrefix(raw);
+    rawText = sp.text;
+    forceWeb = sp.force;
+  }
+
+  const text = rawText || (pendingDoc ? 'Проанализируй документ.' : '');
+  if (!text && !pendingImage && !pendingDoc){
+    if (callActive){ callAwaiting = false; startCallRecognition(); }
+    return;
+  }
 
   const chat = currentChat();
-  chat.messages.push({ role:'user', content:text, image: pendingImage || null, ts: Date.now() });
+  const userMsg = {
+    role: 'user',
+    content: text,
+    image: pendingImage || null,
+    docName: pendingDoc?.name || null,
+    docText: pendingDoc?.text || null,
+    ts: Date.now(),
+    cmd: cmd || undefined,
+    forceWeb: forceWeb || undefined
+  };
+  chat.messages.push(userMsg);
   if (!chat.title || chat.title === 'Новый чат') chat.title = (text || 'Фото').slice(0, 48);
   chat.ts = Date.now();
-  input.value = ''; autoResize(); clearAttachment();
+
+  if (text) extractMemoryFromText(text);
+
+  input.value = ''; autoResize(); clearAttachment(); clearDoc();
   saveChats(); renderChatList(); renderMessages();
   generate();
 }
@@ -1470,7 +1880,7 @@ document.addEventListener('paste', (e) => {
   }
 });
 
-/* ===== voice ===== */
+/* ===== voice (mic) ===== */
 let recognition = null;
 let isRecording = false;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1500,6 +1910,119 @@ function stopVoice(){
   if (b){ b.classList.remove('recording'); b.textContent = '🎤'; }
 }
 
+/* ===== voice call mode ===== */
+let callActive = false;
+let callRecognition = null;
+let callSpeaking = false;
+let callAwaiting = false;
+
+function updateCallBtn(){
+  const b = $('callBtn');
+  if (!b) return;
+  b.classList.toggle('recording', callActive);
+  b.textContent = callActive ? '⏹' : '📞';
+  b.title = callActive ? 'Остановить голосовой режим' : 'Голосовой режим (звонок)';
+}
+function toggleCall(){
+  if (!SR){ alert('Голосовой режим не поддерживается. Попробуй Chrome.'); return; }
+  if (callActive) stopCall(); else startCall();
+}
+function startCall(){
+  callActive = true; callAwaiting = false; callSpeaking = false;
+  updateCallBtn();
+  toast('Голосовой режим включён: говорите');
+  startCallRecognition();
+}
+function stopCall(){
+  callActive = false; callAwaiting = false; callSpeaking = false;
+  updateCallBtn();
+  stopCallRecognition();
+  try { speechSynthesis.cancel(); } catch {}
+  toast('Голосовой режим выключен');
+}
+function stopCallRecognition(){
+  if (callRecognition){
+    try {
+      callRecognition.onend = null;
+      callRecognition.onerror = null;
+      callRecognition.onresult = null;
+      callRecognition.stop();
+    } catch {}
+    callRecognition = null;
+  }
+}
+function startCallRecognition(){
+  if (!callActive || callSpeaking || callAwaiting || generating) return;
+  stopCallRecognition();
+  try {
+    callRecognition = new SR();
+    callRecognition.lang = 'ru-RU';
+    callRecognition.interimResults = true;
+    callRecognition.continuous = true;
+    callRecognition.onresult = (e) => {
+      let finalText = '';
+      for (let i = e.resultIndex; i < e.results.length; i++){
+        if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+      }
+      if (finalText.trim() && !generating){
+        callAwaiting = true;
+        stopCallRecognition();
+        $('input').value = finalText.trim();
+        autoResize();
+        onSend();
+      }
+    };
+    callRecognition.onerror = () => {
+      if (callActive) setTimeout(() => { if (callActive) startCallRecognition(); }, 1500);
+    };
+    callRecognition.onend = () => {
+      if (callActive && !generating && !callSpeaking && !callAwaiting){
+        setTimeout(() => { if (callActive) startCallRecognition(); }, 400);
+      }
+    };
+    callRecognition.start();
+  } catch(e){ logError('startCallRecognition', e); }
+}
+function stripMarkdownForSpeech(md){
+  return String(md || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*_#>`~]/g, '')
+    .replace(/\$[^$]*\$/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function speakAndContinue(text){
+  if (!callActive) return;
+  const clean = stripMarkdownForSpeech(text).slice(0, 600);
+  if (!clean){ callAwaiting = false; startCallRecognition(); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(clean);
+    u.lang = 'ru-RU';
+    u.rate = 1.05;
+    const voices = speechSynthesis.getVoices();
+    const ru = voices.find(v => /ru/i.test(v.lang));
+    if (ru) u.voice = ru;
+    callSpeaking = true;
+    u.onend = () => {
+      callSpeaking = false;
+      callAwaiting = false;
+      if (callActive) startCallRecognition();
+    };
+    u.onerror = () => {
+      callSpeaking = false;
+      callAwaiting = false;
+      if (callActive) startCallRecognition();
+    };
+    speechSynthesis.speak(u);
+  } catch(e){
+    callSpeaking = false; callAwaiting = false;
+    if (callActive) startCallRecognition();
+  }
+}
+
 /* ============================================================
    ПРОВАЙДЕРЫ ИИ
    ============================================================ */
@@ -1508,13 +2031,21 @@ let puterAvailable = false;
 let puterUser = null;
 let puterDetectedOnce = false;
 
-function systemPrompt(webContext){
-  if (!webContext) return DEFAULT_SYSTEM;
-  return DEFAULT_SYSTEM + '\n\n' +
-    'Тебе предоставлены результаты веб-поиска и текст страниц. Опирайся на них как на главный источник фактов. ' +
-    'При использовании информации указывай ссылки на источники в формате Markdown [название](url). ' +
-    'Если в предоставленных материалах нет ответа на вопрос — честно скажи об этом и дай ответ из своих знаний с пометкой, что это без подтверждения из веба.\n\n' +
-    '=== ВЕБ-КОНТЕКСТ ===\n' + webContext + '\n=== КОНЕЦ ВЕБ-КОНТЕКСТА ===';
+function systemPrompt(webContext, extra){
+  let sys = DEFAULT_SYSTEM;
+  if (userMemory.length){
+    sys += '\n\nФакты о пользователе (используй, если уместно, не перечисляй их без нужды):\n- ' + userMemory.join('\n- ');
+  }
+  if (extra) sys += '\n\n' + extra;
+  if (webContext){
+    sys += '\n\n' +
+      'Тебе предоставлены результаты веб-поиска и/или содержимое документов пользователя. ' +
+      'Опирайся на них как на главный источник фактов. ' +
+      'При использовании информации указывай ссылки на источники в формате Markdown [название](url). ' +
+      'Если в предоставленных материалах нет ответа на вопрос — честно скажи об этом и дай ответ из своих знаний с пометкой, что это без подтверждения из веба.\n\n' +
+      '=== КОНТЕКСТ (веб и/или файлы) ===\n' + webContext + '\n=== КОНЕЦ КОНТЕКСТА ===';
+  }
+  return sys;
 }
 
 function pickModel(lastUserMessage, history, hasImage, hasWeb){
@@ -1530,7 +2061,6 @@ function pickModel(lastUserMessage, history, hasImage, hasWeb){
   return 'gpt-4o-mini';
 }
 
-/* ---------- Puter ---------- */
 function chunkText(part){
   if (part == null) return '';
   if (typeof part === 'string') return part;
@@ -1566,17 +2096,17 @@ function nextWithTimeout(it, ms){
   ]);
 }
 
-async function puterChat(history, { model, onChunk, shouldStop, webContext } = {}){
+async function puterChat(history, { model, onChunk, shouldStop, webContext, extra } = {}){
   if (!window.puter?.ai?.chat) throw new Error('Puter недоступен');
   const last = history[history.length - 1];
-  const sys = systemPrompt(webContext);
+  const sys = systemPrompt(webContext, extra);
 
   if (last?.image){
     const convo = history.slice(0, -1)
       .map(m => `${m.role === 'user' ? 'Пользователь' : 'Axik'}: ${m.content || ''}`)
       .join('\n');
     const prompt = (convo ? `Предыдущий диалог:\n${convo}\n\n` : '') +
-      (webContext ? `Веб-контекст:\n${webContext}\n\n` : '') +
+      (webContext ? `Контекст:\n${webContext}\n\n` : '') +
       `Сообщение пользователя: ${last.content || 'Опиши изображение и ответь.'}`;
     const raw = await puter.ai.chat(prompt, last.image, { model: 'gpt-4o' });
     const txt = aiText(raw).trim();
@@ -1586,7 +2116,7 @@ async function puterChat(history, { model, onChunk, shouldStop, webContext } = {
   }
 
   const msgs = [
-    { role:'system', content: sys },
+    { role: 'system', content: sys },
     ...history.map(m => ({ role: m.role, content: m.content || '' }))
   ];
 
@@ -1616,31 +2146,29 @@ async function puterChat(history, { model, onChunk, shouldStop, webContext } = {
   return txt;
 }
 
-/* ---------- Pollinations ---------- */
 function pollinationsModelName(model){
   return model === 'gpt-4o' ? 'openai-large' : 'openai';
 }
 
-async function pollinationsChat(history, { model, onChunk, shouldStop, webContext } = {}){
+async function pollinationsChat(history, { model, onChunk, shouldStop, webContext, extra } = {}){
   const last = history[history.length - 1];
   const pModel = pollinationsModelName(model);
-  const sys = systemPrompt(webContext);
+  const sys = systemPrompt(webContext, extra);
 
-  // Vision attempt
   if (last?.image){
     const content = [
-      { type: 'text', text: (webContext ? `Веб-контекст:\n${webContext}\n\n` : '') + (last.content || 'Опиши, что на изображении, и ответь.') },
+      { type: 'text', text: (webContext ? `Контекст:\n${webContext}\n\n` : '') + (last.content || 'Опиши, что на изображении, и ответь.') },
       { type: 'image_url', image_url: { url: last.image } }
     ];
     const msgs = [
-      { role:'system', content: sys },
-      ...history.slice(0, -1).map(m => ({ role:m.role, content: m.content || '' })),
-      { role:'user', content }
+      { role: 'system', content: sys },
+      ...history.slice(0, -1).map(m => ({ role: m.role, content: m.content || '' })),
+      { role: 'user', content }
     ];
     const res = await fetch('https://text.pollinations.ai/openai', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ model:'openai', messages: msgs, stream:false, private:true })
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'openai', messages: msgs, stream: false, private: true })
     });
     if (!res.ok) throw new Error('Pollinations vision HTTP ' + res.status);
     const j = await res.json();
@@ -1651,14 +2179,14 @@ async function pollinationsChat(history, { model, onChunk, shouldStop, webContex
   }
 
   const msgs = [
-    { role:'system', content: sys },
-    ...history.map(m => ({ role:m.role, content: m.content || '' }))
+    { role: 'system', content: sys },
+    ...history.map(m => ({ role: m.role, content: m.content || '' }))
   ];
 
   const tryStream = async (useModel) => {
     const res = await fetch('https://text.pollinations.ai/openai?referrer=axik', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: useModel, messages: msgs, stream: true, private: true })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status + (res.status === 429 ? ' (лимит, подожди немного)' : ''));
@@ -1698,8 +2226,8 @@ async function pollinationsChat(history, { model, onChunk, shouldStop, webContex
 
   const tryNonStream = async (useModel) => {
     const res = await fetch('https://text.pollinations.ai/openai?referrer=axik', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json' },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: useModel, messages: msgs, stream: false, private: true })
     });
     if (!res.ok) throw new Error('HTTP ' + res.status + (res.status === 429 ? ' (лимит, подожди немного)' : ''));
@@ -1723,7 +2251,6 @@ async function pollinationsChat(history, { model, onChunk, shouldStop, webContex
   throw lastErr || new Error('Pollinations недоступен');
 }
 
-/* ---------- Router ---------- */
 async function askAI(history, opts = {}){
   if (aiProvider === 'puter' && window.puter?.ai?.chat){
     try {
@@ -1750,15 +2277,20 @@ async function generate(){
   updateComposer();
 
   const lastUser = chat.messages[chat.messages.length - 1];
-  const { text: cleanUserText, force } = stripWebPrefix(lastUser?.content || '');
-
+  const cleanUserText = lastUser?.content || '';
+  const forceWeb = !!lastUser?.forceWeb;
   const doWeb = !!(cleanUserText || extractUrls(cleanUserText).length) &&
-                needsWebSearch(cleanUserText, force) && !abortFlag;
+                needsWebSearch(cleanUserText, forceWeb) && !abortFlag;
 
-  const model = pickModel(cleanUserText, chat.messages, !!lastUser?.image, doWeb);
+  let docContext = '';
+  if (lastUser?.docText){
+    docContext = `Документ пользователя "${lastUser.docName || 'файл'}":\n${String(lastUser.docText).slice(0, 25000)}`;
+  }
+
+  const model = pickModel(cleanUserText, chat.messages, !!lastUser?.image, doWeb || !!docContext);
 
   const assistant = {
-    role:'assistant', content:'', ts: Date.now(), model, streaming: true,
+    role: 'assistant', content: '', ts: Date.now(), model, streaming: true,
     sources: [], webNote: ''
   };
   chat.messages.push(assistant);
@@ -1780,15 +2312,17 @@ async function generate(){
   let webSources = [];
 
   try {
-    // 1. Веб-поиск и чтение сайтов
+    if (docContext) setStatus('📄 Учитываю прикреплённый документ…');
+
     if (doWeb){
       setStatus('🌐 Подготавливаю веб-поиск…');
-      const web = await gatherWebData(cleanUserText, force, () => abortFlag, setStatus);
+      const web = await gatherWebData(cleanUserText, forceWeb, () => abortFlag, setStatus);
       if (abortFlag){
         assistant.content = '_Остановлено._';
         delete assistant.streaming;
-        saveChats(); generating=false; abortFlag=false;
+        saveChats(); generating = false; abortFlag = false;
         updateComposer(); renderMessages();
+        if (callActive){ callAwaiting = false; speakAndContinue(assistant.content); }
         return;
       }
       webContext = web.context || '';
@@ -1803,9 +2337,12 @@ async function generate(){
       }
     }
 
-    if (typing && (webContext || !doWeb)) typing.style.display = '';
+    const combinedContext = [docContext, webContext].filter(Boolean).join('\n\n');
+    let extra = '';
+    if (lastUser?.cmd === 'short') extra = 'Ответь максимально кратко и по делу, без лишних пояснений.';
 
-    // 2. Генерация ответа
+    if (typing && (combinedContext || !doWeb)) typing.style.display = '';
+
     const onChunk = (full) => {
       if (currentChat().id !== chatId) return;
       if (typing && full) typing.style.display = 'none';
@@ -1815,12 +2352,23 @@ async function generate(){
       scrollBottom();
     };
 
-    const history = chat.messages.slice(0, -1);
+    const allBeforeAssistant = chat.messages.slice(0, -1);
+    const history = allBeforeAssistant.map((m, idx) => {
+      if (m.role === 'user'){
+        let content = m.content || '';
+        if (m.docName) content += (content ? ' ' : '') + `[приложен файл: ${m.docName}]`;
+        const isLast = idx === allBeforeAssistant.length - 1;
+        return { role: 'user', content, image: isLast ? (m.image || null) : null };
+      }
+      return { role: 'assistant', content: m.content || '' };
+    });
+
     const full = await askAI(history, {
       model,
       onChunk,
       shouldStop: () => abortFlag,
-      webContext
+      webContext: combinedContext,
+      extra
     });
 
     assistant.content = (full || assistant.content || '').trim();
@@ -1838,6 +2386,178 @@ async function generate(){
   saveChats();
   generating = false; abortFlag = false;
   updateComposer(); renderMessages();
+
+  if (!chat.titleAuto && chat.messages.length <= 3 && !chat.sharedId){
+    autoTitleIfNeeded(chat.id, cleanUserText || lastUser?.content);
+  }
+
+  if (callActive){
+    callAwaiting = false;
+    speakAndContinue(assistant.content);
+  }
+}
+
+/* ============================================================
+   SHARED CHATS (Realtime Supabase)
+   ============================================================ */
+let sharedId = null;
+let sharedChannel = null;
+let sharedPushTimer = null;
+let applyingRemote = false;
+
+function currentShareLink(id){
+  return location.origin + location.pathname + '?share=' + encodeURIComponent(id);
+}
+function scheduleSharedPush(){
+  if (!sb || !sharedId || applyingRemote) return;
+  const ch = currentChat();
+  if (!ch || ch.sharedId !== sharedId) return;
+  clearTimeout(sharedPushTimer);
+  sharedPushTimer = setTimeout(pushShared, 500);
+}
+async function pushShared(){
+  if (!sb || !sharedId || applyingRemote) return;
+  const chat = currentChat();
+  if (!chat || chat.sharedId !== sharedId) return;
+  try {
+    const payload = { title: chat.title, messages: chat.messages.slice(0, 60), ts: Date.now() };
+    await sb.from('axik_shared').upsert({
+      id: sharedId, data: payload, updated_at: new Date().toISOString()
+    }, { onConflict: 'id' });
+  } catch(e){ logError('pushShared', e); }
+}
+function subscribeShared(id){
+  if (!sb) return;
+  if (sharedChannel){ try { sb.removeChannel(sharedChannel); } catch {} sharedChannel = null; }
+  sharedChannel = sb.channel('shared-' + id)
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'axik_shared', filter: `id=eq.${id}`
+    }, (payload) => {
+      const data = payload?.new?.data;
+      if (!data || !Array.isArray(data.messages)) return;
+      const chat = currentChat();
+      if (!chat || chat.sharedId !== id) return;
+      applyingRemote = true;
+      chat.messages = data.messages;
+      if (data.title) chat.title = data.title;
+      saveChats();
+      renderChatList();
+      renderMessages();
+      applyingRemote = false;
+    })
+    .subscribe();
+}
+async function shareCurrentChat(){
+  if (!sb){ toast('Нужен Supabase для совместных чатов'); return; }
+  const chat = currentChat();
+  if (!chat.messages.length){ toast('Чат пуст'); return; }
+  try {
+    const id = uid() + uid();
+    const payload = { title: chat.title, messages: chat.messages.slice(0, 60), ts: Date.now() };
+    const { error } = await sb.from('axik_shared').upsert({
+      id, data: payload, updated_at: new Date().toISOString()
+    }, { onConflict: 'id' });
+    if (error) throw error;
+
+    sharedId = id;
+    chat.sharedId = id;
+    if (!String(chat.title || '').startsWith('🌐')) chat.title = '🌐 ' + (chat.title || 'Чат');
+    saveChats(); renderChatList(); renderMessages();
+    subscribeShared(id);
+
+    const link = currentShareLink(id);
+    if (navigator.share){
+      try { await navigator.share({ title: 'Axik — совместный чат', url: link }); return; } catch {}
+    }
+    copyText(link, 'Ссылка на совместный чат скопирована');
+  } catch(e){
+    logError('shareCurrentChat', e);
+    toast('Не удалось поделиться: ' + (e?.message || e));
+  }
+}
+async function initSharedFromURL(){
+  const params = new URLSearchParams(location.search);
+  const id = params.get('share');
+  if (!id) return;
+  if (!sb){ toast('Supabase не подключён'); return; }
+  try {
+    const { data, error } = await sb.from('axik_shared').select('data').eq('id', id).maybeSingle();
+    if (error) throw error;
+    if (!data?.data){ toast('Совместный чат не найден'); return; }
+    const payload = data.data;
+    const chatId = 'share:' + id;
+    let chat = chats.find(c => c.id === chatId);
+    if (!chat){
+      chat = {
+        id: chatId,
+        title: '🌐 ' + (payload.title || 'Совместный чат'),
+        messages: payload.messages || [],
+        ts: Date.now(),
+        sharedId: id,
+        titleAuto: true
+      };
+      chats.unshift(chat);
+    } else {
+      chat.messages = payload.messages || [];
+      chat.sharedId = id;
+    }
+    currentId = chatId;
+    sharedId = id;
+    saveChatsLocal();
+    renderChatList();
+    renderMessages();
+    subscribeShared(id);
+    toast('Открыт совместный чат');
+  } catch(e){
+    logError('initSharedFromURL', e);
+    toast('Не удалось открыть совместный чат');
+  }
+}
+
+/* ============================================================
+   PWA
+   ============================================================ */
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const row = $('pwaRow');
+  if (row) row.style.display = 'flex';
+});
+function installPWA(){
+  if (!deferredInstallPrompt){ toast('Установка недоступна в этом браузере'); return; }
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.finally(() => {
+    deferredInstallPrompt = null;
+    const row = $('pwaRow');
+    if (row) row.style.display = 'none';
+  });
+}
+function initPWA(){
+  const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#000"/><text x="50%" y="54%" font-family="Inter,Arial,sans-serif" font-size="300" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="middle">A</text></svg>`;
+  const iconUrl = 'data:image/svg+xml,' + encodeURIComponent(iconSvg);
+  const manifest = {
+    name: 'Axik — чат с ИИ',
+    short_name: 'Axik',
+    start_url: location.href,
+    display: 'standalone',
+    background_color: '#000000',
+    theme_color: '#000000',
+    icons: [
+      { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+    ]
+  };
+  try {
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(link);
+
+    const appleIcon = document.createElement('link');
+    appleIcon.rel = 'apple-touch-icon';
+    appleIcon.href = iconUrl;
+    document.head.appendChild(appleIcon);
+  } catch {}
 }
 
 /* ============================================================
@@ -1847,7 +2567,6 @@ function isWebView(){
   const ua = navigator.userAgent || '';
   return /Telegram|VK|Instagram|FBAN|FBAV|Line\/|WhatsApp|Snapchat/i.test(ua);
 }
-
 async function refreshPuterUser(){
   if (!window.puter?.auth) return null;
   try {
@@ -1857,7 +2576,6 @@ async function refreshPuterUser(){
     catch { return { username: 'Puter' }; }
   } catch(e){ return null; }
 }
-
 function updateProviderUI(){
   const el = $('providerStatus');
   const hs = $('headerStatus');
@@ -1867,7 +2585,6 @@ function updateProviderUI(){
     : 'ИИ-собеседник · через Pollinations · с веб-поиском';
   updatePuterUI();
 }
-
 function updatePuterUI(){
   const status = $('puterStatus');
   const btn = $('puterActionBtn');
@@ -1883,10 +2600,7 @@ function updatePuterUI(){
     btn.textContent = 'Войти';
   }
 }
-
-function hideGate(){
-  const g = $('authGate'); if (g) g.classList.add('hide');
-}
+function hideGate(){ const g = $('authGate'); if (g) g.classList.add('hide'); }
 function showGate(){
   const g = $('authGate'); if (!g) return;
   g.classList.remove('hide');
@@ -1904,7 +2618,6 @@ function showGate(){
       : 'Puter даёт бесплатный доступ к GPT-4o и другим моделям';
   }
 }
-
 async function detectAndGate(){
   $('gateSub').textContent = 'Проверяю доступность ИИ…';
   $('gateBtnText').textContent = 'Загрузка…';
@@ -1938,7 +2651,6 @@ async function detectAndGate(){
     showGate();
   }
 }
-
 async function gateSignIn(){
   if (!window.puter?.auth){ toast('Puter недоступен'); return; }
   const btn = $('gateSignInBtn'), sp = $('gateSpinner'), txt = $('gateBtnText');
@@ -1966,17 +2678,12 @@ async function gateSignIn(){
     if (txt) txt.textContent = old || 'Войти через Puter';
   }
 }
-
 function skipGate(){
   hideGate();
   toast('Можно войти позже в настройках');
 }
-
 async function ensureReadyForSend(){
-  if (!puterAvailable){
-    aiProvider = 'pollinations';
-    return true;
-  }
+  if (!puterAvailable){ aiProvider = 'pollinations'; return true; }
   if (!window.puter?.auth){ aiProvider = 'pollinations'; return true; }
   if (puterUser){ aiProvider = 'puter'; return true; }
   const u = await refreshPuterUser();
@@ -1985,7 +2692,6 @@ async function ensureReadyForSend(){
   updateProviderUI();
   return true;
 }
-
 async function onPuterAction(){
   if (puterUser){
     if (!confirm('Выйти из Puter?')) return;
@@ -2022,7 +2728,6 @@ function cleanAuthUrl(){
     }
   } catch {}
 }
-
 function updateAccountUI(){
   const btn = $('accountBtn');
   if (btn){
@@ -2037,7 +2742,6 @@ function updateAccountUI(){
   if (status) status.textContent = currentUser ? (currentUser.email || 'вы вошли') : '';
   if (action) action.textContent = currentUser ? 'Выйти' : 'Войти';
 }
-
 function scheduleRemoteSync(){
   if (!sb || !currentUser) return;
   clearTimeout(syncTimer);
@@ -2085,7 +2789,11 @@ async function handleSession(session){
   currentUser = user;
   updateAccountUI();
   if (user) cleanAuthUrl();
-  if (user && user.id !== loadedUserId){ loadedUserId = user.id; await loadRemoteData(); }
+  if (user && user.id !== loadedUserId){
+    loadedUserId = user.id;
+    await loadRemoteData();
+    await loadRemoteMemory();
+  }
   if (!user) loadedUserId = null;
 }
 async function initAuth(){
@@ -2096,7 +2804,6 @@ async function initAuth(){
     sb.auth.onAuthStateChange(async (_event, session) => { await handleSession(session); });
   } catch(e){ logError('initAuth', e); }
 }
-
 function openAuth(){
   if (!sb){ toast('Supabase не подключён'); return; }
   clearAuthMessages(); setAuthMode('login');
@@ -2180,6 +2887,8 @@ function initSettingsUI(){
   try { theme = localStorage.getItem(K.theme) || 'dark'; } catch {}
   const ts = $('themeSelect'); if (ts) ts.value = theme;
   updateAccountUI(); updateProviderUI(); updateWebBtn();
+  const row = $('pwaRow');
+  if (row) row.style.display = deferredInstallPrompt ? 'flex' : 'none';
 }
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
@@ -2188,15 +2897,24 @@ function applyTheme(t){
   if (meta) meta.setAttribute('content', t === 'dark' ? '#000000' : '#ffffff');
 }
 function resetAll(){
-  if (!confirm('Удалить все чаты, настройки и логи?')) return;
+  if (!confirm('Удалить все чаты, настройки, память и логи?')) return;
   if (sb){ try { sb.auth.signOut(); } catch {} }
   try { if (window.puter?.auth?.signOut) puter.auth.signOut(); } catch {}
   try { Object.values(K).forEach(k => localStorage.removeItem(k)); } catch {}
   location.reload();
 }
 function exportData(){
-  const data = { version:1, exportedAt:new Date().toISOString(), chats, settings:{ theme: localStorage.getItem(K.theme), web: webSearchEnabled ? '1' : '0' } };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const data = {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    chats,
+    settings: {
+      theme: localStorage.getItem(K.theme),
+      web: webSearchEnabled ? '1' : '0',
+      memory: userMemory
+    }
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = `axik-chats-${Date.now()}.json`;
@@ -2225,6 +2943,9 @@ function importData(){
           try { localStorage.setItem(K.web, data.settings.web); } catch {}
           updateWebBtn();
         }
+        if (data.settings && Array.isArray(data.settings.memory)){
+          for (const f of data.settings.memory) addMemory(f);
+        }
         alert('Импорт завершён!');
       } catch(e){ alert('Ошибка импорта: ' + e.message); }
     };
@@ -2237,8 +2958,10 @@ function importData(){
    INIT
    ============================================================ */
 (function init(){
+  initPWA();
   applyTheme(localStorage.getItem(K.theme) || 'dark');
   updateWebBtn();
+  updateCallBtn();
   initSettingsUI();
 
   $('themeSelect').addEventListener('change', () => applyTheme($('themeSelect').value));
@@ -2266,8 +2989,9 @@ function importData(){
   updateAccountUI();
   updateProviderUI();
 
-  detectAndGate().then(() => {
-    initAuth();
+  detectAndGate().then(async () => {
+    await initAuth();
+    await initSharedFromURL();
   });
 })();
 </script>
