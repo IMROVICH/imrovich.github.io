@@ -79,7 +79,6 @@
     opacity:.45;
   }
 
-  /* ===== layout ===== */
   .app{
     position:relative;z-index:1;
     width:100%;height:100vh;height:100dvh;
@@ -106,7 +105,6 @@
     box-shadow:var(--btn-shadow);
   }
 
-  /* ===== sidebar ===== */
   .sidebar{
     position:fixed;top:0;left:0;bottom:0;width:300px;max-width:86vw;z-index:60;
     background:var(--surface-solid);border-right:1px solid var(--line);
@@ -148,7 +146,6 @@
   }
   .overlay.open{opacity:1;pointer-events:auto}
 
-  /* ===== messages ===== */
   .messages{
     flex:1;overflow-y:auto;width:100%;
     padding:24px max(16px, calc((100vw - 960px)/2)) 12px;
@@ -259,7 +256,6 @@
   }
   .suggest:hover{border-color:var(--line-strong);transform:translateY(-1px)}
 
-  /* ===== composer ===== */
   .composer{
     flex-shrink:0;width:100%;
     padding:12px max(16px, calc((100vw - 960px)/2)) calc(12px + env(safe-area-inset-bottom));
@@ -334,7 +330,6 @@
   }
   .doc-rm:hover{color:var(--ink)}
 
-  /* ===== markdown ===== */
   .md-body h1,.md-body h2,.md-body h3,.md-body h4{
     color:var(--ink);margin:16px 0 8px;font-weight:800;letter-spacing:-.2px;line-height:1.3;
   }
@@ -377,7 +372,6 @@
     background:var(--code-bg);padding:2px 6px;border-radius:5px;
   }
 
-  /* monochrome code highlighting */
   .md-body pre code.hljs{background:none;color:var(--ink);padding:0}
   .hljs-keyword,.hljs-built_in,.hljs-selector-tag,.hljs-name,.hljs-tag{font-weight:800}
   .hljs-string,.hljs-title,.hljs-section,.hljs-attribute,.hljs-literal,
@@ -388,7 +382,6 @@
   }
   .hljs-meta,.hljs-selector-id,.hljs-selector-class{opacity:.7}
 
-  /* ===== modal ===== */
   .modal{
     position:fixed;inset:0;z-index:80;display:none;
     align-items:center;justify-content:center;padding:16px;
@@ -456,7 +449,6 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-  /* ===== GATE ===== */
   .gate{
     position:fixed;inset:0;z-index:200;
     display:flex;align-items:center;justify-content:center;padding:20px;
@@ -611,6 +603,23 @@
           <option value="dark">Тёмная</option>
           <option value="light">Светлая</option>
         </select>
+      </div>
+      <div class="settings-row">
+        <label for="voiceRateSelect">Скорость голоса Аксика</label>
+        <select id="voiceRateSelect">
+          <option value="0.9">0.9× — медленно</option>
+          <option value="1.0">1.0× — обычно</option>
+          <option value="1.15">1.15× — чуть быстрее</option>
+          <option value="1.25">1.25× — быстрее</option>
+          <option value="1.4">1.4× — быстро</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <label>Голос Аксика</label>
+        <div class="row-btns">
+          <span id="voiceStatus" class="status-text"></span>
+          <button class="btn-mini" onclick="testVoice()">Прослушать</button>
+        </div>
       </div>
       <div class="settings-row">
         <label>ИИ-провайдер</label>
@@ -1880,34 +1889,177 @@ document.addEventListener('paste', (e) => {
   }
 });
 
-/* ===== voice (mic) ===== */
+/* ============================================================
+   VOICE SYSTEM — мужской голос Аксика, скорость, пресеты
+   ============================================================ */
+const VOICE_RATE_KEY = 'axik_voice_rate_v1';
+const MALE_VOICE_RE = /dmitr|pavel|yuri|yuriy|maxim|nikolay|alexandr|alexander|artem|artём|kirill|andrey|andrei|ivan|sergey|sergei|mikhail|misha|igor|vladimir|vlad|denis|anton|boris|konstantin|grigor|oleg|roman|evgen|evgeny|evgeniy|nikita|timur|ruslan|saveliy|stepan|matvey|male\b|man\b|мужск|мужской/i;
+const FEMALE_VOICE_RE = /milena|alena|katya|oksana|elena|olga|irina|svetlana|natalia|natalya|tatiana|tatyana|maria|mariya|anna|daria|darya|polina|yulia|julia|ksenia|ksyusha|female\b|woman\b|женск|женский/i;
+
+let speechVoices = [];
+let selectedVoice = null;
+let voiceRate = 1.15;
+try {
+  const r = parseFloat(localStorage.getItem(VOICE_RATE_KEY));
+  if (r >= 0.7 && r <= 1.6) voiceRate = r;
+} catch {}
+
+function pickAxikVoice(voices){
+  if (!voices || !voices.length) return null;
+  const isRu = v => /^ru\b|russian|русск/i.test((v.lang || '') + ' ' + (v.name || ''));
+  const ruVoices = voices.filter(isRu);
+  const isMale = v => MALE_VOICE_RE.test(v.name || '') && !FEMALE_VOICE_RE.test(v.name || '');
+  const isFemale = v => FEMALE_VOICE_RE.test(v.name || '');
+
+  let v = ruVoices.find(isMale);
+  if (v) return v;
+  v = ruVoices.find(x => !isFemale(x));
+  if (v) return v;
+  v = voices.find(isMale);
+  if (v) return v;
+  v = ruVoices.find(x => x.default) || ruVoices[0];
+  if (v) return v;
+  return voices.find(x => x.default) || voices[0];
+}
+
+function loadSpeechVoices(){
+  if (!window.speechSynthesis) return;
+  try {
+    speechVoices = speechSynthesis.getVoices() || [];
+    if (speechVoices.length){
+      selectedVoice = pickAxikVoice(speechVoices);
+      updateVoiceUI();
+    } else {
+      speechSynthesis.onvoiceschanged = () => {
+        speechVoices = speechSynthesis.getVoices() || [];
+        selectedVoice = pickAxikVoice(speechVoices);
+        updateVoiceUI();
+      };
+    }
+  } catch(e){ logError('loadSpeechVoices', e); }
+}
+
+function updateVoiceUI(){
+  const st = $('voiceStatus');
+  if (st){
+    st.textContent = selectedVoice
+      ? (selectedVoice.name + ' · ' + selectedVoice.lang)
+      : 'голос пока не загрузился';
+  }
+  const sel = $('voiceRateSelect');
+  if (sel) sel.value = String(voiceRate);
+}
+
+function speakText(text, { rate, onEnd, onError } = {}){
+  if (!window.speechSynthesis || !text){ onEnd?.(); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU';
+    u.rate = typeof rate === 'number' ? rate : voiceRate;
+    u.pitch = 1.0;
+    u.volume = 1.0;
+    if (!speechVoices.length) loadSpeechVoices();
+    const voice = selectedVoice || pickAxikVoice(speechSynthesis.getVoices() || []);
+    if (voice) u.voice = voice;
+    u.onend = () => onEnd?.();
+    u.onerror = (e) => { logError('speech', e); onError?.(); };
+    speechSynthesis.speak(u);
+  } catch(e){
+    logError('speakText', e);
+    onError?.();
+  }
+}
+
+function testVoice(){
+  if (!speechVoices.length) loadSpeechVoices();
+  speakText('Привет! Я Аксик, твой ИИ-собеседник. Чем могу помочь?', { rate: voiceRate });
+  updateVoiceUI();
+}
+
+/* ===== voice (mic, улучшенный) ===== */
 let recognition = null;
 let isRecording = false;
+let recStopping = false;
+let recBaseText = '';
+let recFinalText = '';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 function toggleVoice(){
-  if (!SR){ alert('Голосовой ввод не поддерживается. Попробуй Chrome.'); return; }
-  if (isRecording){ recognition?.stop(); return; }
+  if (!SR){ alert('Голосовой ввод не поддерживается. Попробуй Chrome или Safari.'); return; }
+  if (isRecording){ recStopping = true; try { recognition?.stop(); } catch {} stopVoice(); return; }
+  startVoiceInput();
+}
+
+function startVoiceInput(){
+  if (isRecording) return;
+  isRecording = true;
+  recStopping = false;
+  recBaseText = $('input').value;
+  recFinalText = '';
+  const btn = $('voiceBtn');
+  if (btn){ btn.classList.add('recording'); btn.textContent = '⏹'; btn.title = 'Идёт запись… нажми, чтобы остановить'; }
+  const input = $('input');
+  if (input) input.placeholder = '🎤 Говорите…';
+  startVoiceRecSession();
+}
+
+function startVoiceRecSession(){
+  try { recognition?.abort(); } catch {}
   recognition = new SR();
   recognition.lang = 'ru-RU';
   recognition.interimResults = true;
-  recognition.continuous = false;
-  const base = $('input').value;
-  const btn = $('voiceBtn');
-  btn.classList.add('recording'); btn.textContent = '⏹'; isRecording = true;
+  recognition.continuous = true;
+  recognition.maxAlternatives = 1;
+
   recognition.onresult = (e) => {
-    let t = ''; for (const r of e.results) t += r[0].transcript;
-    $('input').value = (base ? base + ' ' : '') + t;
+    let interim = '';
+    let finalPart = '';
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      const r = e.results[i];
+      if (r.isFinal) finalPart += r[0].transcript;
+      else interim += r[0].transcript;
+    }
+    if (finalPart) recFinalText += (recFinalText ? ' ' : '') + finalPart;
+    const pieces = [];
+    if (recBaseText) pieces.push(recBaseText);
+    if (recFinalText) pieces.push(recFinalText);
+    if (interim) pieces.push(interim);
+    $('input').value = pieces.join(' ').replace(/\s+/g, ' ').trimStart();
     autoResize();
   };
-  recognition.onerror = () => stopVoice();
-  recognition.onend = () => stopVoice();
-  recognition.start();
+
+  recognition.onerror = (e) => {
+    const code = e?.error || 'unknown';
+    if (code === 'no-speech' || code === 'aborted') return;
+    if (code === 'not-allowed' || code === 'service-not-allowed'){
+      alert('Доступ к микрофону запрещён. Разреши микрофон в настройках браузера и перезагрузи страницу.');
+      stopVoice();
+      return;
+    }
+    if (code === 'network'){
+      toast('Сеть недоступна для распознавания');
+      return;
+    }
+    logError('voice error', e);
+  };
+
+  recognition.onend = () => {
+    if (!isRecording || recStopping) return;
+    setTimeout(() => { if (isRecording && !recStopping) startVoiceRecSession(); }, 250);
+  };
+
+  try { recognition.start(); } catch(e){ logError('rec start', e); }
 }
+
 function stopVoice(){
   isRecording = false;
+  recStopping = true;
+  try { recognition?.stop(); } catch {}
   const b = $('voiceBtn');
-  if (b){ b.classList.remove('recording'); b.textContent = '🎤'; }
+  if (b){ b.classList.remove('recording'); b.textContent = '🎤'; b.title = 'Голосовой ввод'; }
+  const input = $('input');
+  if (input) input.placeholder = 'Напиши сообщение… (/help — команды)';
 }
 
 /* ===== voice call mode ===== */
@@ -1997,30 +2149,20 @@ function speakAndContinue(text){
   if (!callActive) return;
   const clean = stripMarkdownForSpeech(text).slice(0, 600);
   if (!clean){ callAwaiting = false; startCallRecognition(); return; }
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(clean);
-    u.lang = 'ru-RU';
-    u.rate = 1.05;
-    const voices = speechSynthesis.getVoices();
-    const ru = voices.find(v => /ru/i.test(v.lang));
-    if (ru) u.voice = ru;
-    callSpeaking = true;
-    u.onend = () => {
+  callSpeaking = true;
+  speakText(clean, {
+    rate: voiceRate,
+    onEnd: () => {
       callSpeaking = false;
       callAwaiting = false;
       if (callActive) startCallRecognition();
-    };
-    u.onerror = () => {
+    },
+    onError: () => {
       callSpeaking = false;
       callAwaiting = false;
       if (callActive) startCallRecognition();
-    };
-    speechSynthesis.speak(u);
-  } catch(e){
-    callSpeaking = false; callAwaiting = false;
-    if (callActive) startCallRecognition();
-  }
+    }
+  });
 }
 
 /* ============================================================
@@ -2886,7 +3028,7 @@ function initSettingsUI(){
   let theme = 'dark';
   try { theme = localStorage.getItem(K.theme) || 'dark'; } catch {}
   const ts = $('themeSelect'); if (ts) ts.value = theme;
-  updateAccountUI(); updateProviderUI(); updateWebBtn();
+  updateAccountUI(); updateProviderUI(); updateWebBtn(); updateVoiceUI();
   const row = $('pwaRow');
   if (row) row.style.display = deferredInstallPrompt ? 'flex' : 'none';
 }
@@ -2911,7 +3053,8 @@ function exportData(){
     settings: {
       theme: localStorage.getItem(K.theme),
       web: webSearchEnabled ? '1' : '0',
-      memory: userMemory
+      memory: userMemory,
+      voiceRate: String(voiceRate)
     }
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -2946,6 +3089,14 @@ function importData(){
         if (data.settings && Array.isArray(data.settings.memory)){
           for (const f of data.settings.memory) addMemory(f);
         }
+        if (data.settings && data.settings.voiceRate){
+          const r = parseFloat(data.settings.voiceRate);
+          if (r >= 0.7 && r <= 1.6){
+            voiceRate = r;
+            try { localStorage.setItem(VOICE_RATE_KEY, String(voiceRate)); } catch {}
+            updateVoiceUI();
+          }
+        }
         alert('Импорт завершён!');
       } catch(e){ alert('Ошибка импорта: ' + e.message); }
     };
@@ -2965,6 +3116,22 @@ function importData(){
   initSettingsUI();
 
   $('themeSelect').addEventListener('change', () => applyTheme($('themeSelect').value));
+
+  $('voiceRateSelect')?.addEventListener('change', (e) => {
+    voiceRate = parseFloat(e.target.value) || 1.15;
+    try { localStorage.setItem(VOICE_RATE_KEY, String(voiceRate)); } catch {}
+    toast('Скорость голоса: ' + voiceRate + '×');
+  });
+
+  // Прогреваем голоса синтеза речи
+  loadSpeechVoices();
+  if (!speechVoices.length){
+    document.addEventListener('pointerdown', function once(){
+      loadSpeechVoices();
+      updateVoiceUI();
+      document.removeEventListener('pointerdown', once);
+    }, { once: true });
+  }
 
   const ta = $('input');
   ta.addEventListener('input', autoResize);
