@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23000'/><text x='50' y='68' font-size='64' font-family='Arial' font-weight='800' fill='%23fff' text-anchor='middle'>A</text></svg>">
 <title>Axik — чат с ИИ</title>
 
 <style>
@@ -1965,7 +1967,7 @@ async function loadPiper(){
 
   piperLoadingPromise = (async () => {
     try {
-      const m = await import('https://cdn.jsdelivr.net/npm/piper-tts-web@1.0.0/+esm');
+      const m = await import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.5/+esm');
       if (!m || typeof m.predict !== 'function') throw new Error('piper-tts-web: predict не найден');
       piperModule = m;
       updateVoiceUI();
@@ -2005,8 +2007,19 @@ async function speakPiper(text, { rate, onEnd, onError } = {}){
     const p = await loadPiper();
     if (!p) throw new Error('Piper не загрузился');
 
-    if (!piperLoadedVoice){
-      toast('Загружаю голос Дмитрий (~60 МБ, один раз)…');
+    if (!piperLoadedVoice && typeof p.download === 'function'){
+      try {
+        await p.download(PIPER_VOICE, (progress) => {
+          if (progress && progress.total){
+            const pct = Math.round(progress.loaded * 100 / progress.total);
+            toast(`Загружаю голос Дмитрий… ${pct}%`);
+          } else {
+            toast('Загружаю голос Дмитрий (~60 МБ)…');
+          }
+        });
+      } catch(dlErr){
+        logError('piper download', dlErr);
+      }
     }
 
     const blob = await p.predict({
