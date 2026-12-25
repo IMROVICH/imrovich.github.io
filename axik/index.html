@@ -730,7 +730,7 @@ create policy "axik_memory_update" on public.axik_memory for update using (auth.
 <script>
 /* ============================================================
    Axik — чат с ИИ + веб-поиск + команды + память + документы
-   Голос: Piper TTS (ru_RU-dmitri-medium), клиентский
+   Голос: vits-web (Piper, ru_RU-dmitri-medium), клиентский
    ============================================================ */
 const $ = id => document.getElementById(id);
 const K = {
@@ -1887,7 +1887,7 @@ document.addEventListener('paste', (e) => {
 });
 
 /* ============================================================
-   VOICE SYSTEM — Piper TTS (голос Дмитрий), клиентский
+   VOICE SYSTEM — vits-web (Piper, голос Дмитрий), клиентский
    ============================================================ */
 const VOICE_RATE_KEY = 'axik_voice_rate_v1';
 let voiceRate = 1.15;
@@ -1949,11 +1949,11 @@ function updateVoiceUI(){
   const st = $('voiceStatus');
   if (st){
     if (piperModule){
-      st.textContent = 'Piper · Дмитрий (ru_RU-dmitri-medium)';
+      st.textContent = 'vits-web · Дмитрий (ru_RU-dmitri-medium)';
     } else if (piperLoadError){
-      st.textContent = 'Piper не загрузился · браузерный fallback';
+      st.textContent = 'vits-web не загрузился · браузерный fallback';
     } else {
-      st.textContent = 'Piper · Дмитрий (загрузится при первом озвучивании)';
+      st.textContent = 'vits-web · Дмитрий (загрузится при первом озвучивании)';
     }
   }
   const sel = $('voiceRateSelect');
@@ -1967,13 +1967,13 @@ async function loadPiper(){
 
   piperLoadingPromise = (async () => {
     try {
-      const m = await import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.5/+esm');
-      if (!m || typeof m.predict !== 'function') throw new Error('piper-tts-web: predict не найден');
+      const m = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm');
+      if (!m || typeof m.predict !== 'function') throw new Error('vits-web: predict не найден');
       piperModule = m;
       updateVoiceUI();
       return m;
     } catch(e){
-      logError('piper import', e);
+      logError('vits-web import', e);
       piperLoadError = true;
       updateVoiceUI();
       return null;
@@ -2005,29 +2005,32 @@ function speakFallback(text, { rate, onEnd, onError } = {}){
 async function speakPiper(text, { rate, onEnd, onError } = {}){
   try {
     const p = await loadPiper();
-    if (!p) throw new Error('Piper не загрузился');
+    if (!p) throw new Error('vits-web не загрузился');
 
-    if (!piperLoadedVoice && typeof p.download === 'function'){
-      try {
-        await p.download(PIPER_VOICE, (progress) => {
-          if (progress && progress.total){
-            const pct = Math.round(progress.loaded * 100 / progress.total);
-            toast(`Загружаю голос Дмитрий… ${pct}%`);
-          } else {
-            toast('Загружаю голос Дмитрий (~60 МБ)…');
-          }
+    if (!piperLoadedVoice){
+      toast('Загружаю голос Дмитрий (~60 МБ, один раз)…');
+    }
+
+    let blob;
+    try {
+      blob = await p.predict({
+        text: text.slice(0, 1000),
+        voiceId: PIPER_VOICE
+      });
+    } catch(predictErr){
+      if (/NotReadableError/i.test(String(predictErr))){
+        logError('speakPiper retry', predictErr);
+        await new Promise(r => setTimeout(r, 800));
+        blob = await p.predict({
+          text: text.slice(0, 1000),
+          voiceId: PIPER_VOICE
         });
-      } catch(dlErr){
-        logError('piper download', dlErr);
+      } else {
+        throw predictErr;
       }
     }
 
-    const blob = await p.predict({
-      text: text.slice(0, 1000),
-      voiceId: PIPER_VOICE
-    });
-    if (!blob) throw new Error('Piper: пустой результат');
-
+    if (!blob) throw new Error('vits-web: пустой результат');
     piperLoadedVoice = true;
 
     stopCurrentAudio();
