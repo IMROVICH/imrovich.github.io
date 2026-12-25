@@ -519,7 +519,6 @@
 </head>
 <body>
 
-<!-- ===== GATE ===== -->
 <div class="gate" id="authGate">
   <div class="gate-card">
     <div class="gate-logo">A</div>
@@ -534,7 +533,6 @@
   </div>
 </div>
 
-<!-- ===== SIDEBAR ===== -->
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-head">
     <div class="logo">A</div>
@@ -549,7 +547,6 @@
 </aside>
 <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
 
-<!-- ===== APP ===== -->
 <main class="app">
   <header>
     <button class="icon-btn" style="width:40px;height:40px;font-size:16px" onclick="openSidebar()" title="Чаты">☰</button>
@@ -589,7 +586,6 @@
   </div>
 </main>
 
-<!-- ===== SETTINGS ===== -->
 <div class="modal" id="settingsModal" onclick="if(event.target===this)closeSettings()">
   <div class="modal-card">
     <div class="modal-head">
@@ -700,7 +696,6 @@ create policy "axik_memory_update" on public.axik_memory for update using (auth.
   </div>
 </div>
 
-<!-- ===== AUTH MODAL (Supabase) ===== -->
 <div class="modal" id="authModal" onclick="if(event.target===this)closeAuth()">
   <div class="modal-card" style="max-width:430px">
     <div class="modal-head">
@@ -733,6 +728,7 @@ create policy "axik_memory_update" on public.axik_memory for update using (auth.
 <script>
 /* ============================================================
    Axik — чат с ИИ + веб-поиск + команды + память + документы
+   Голос: Piper TTS (ru_RU-dmitri-medium), клиентский
    ============================================================ */
 const $ = id => document.getElementById(id);
 const K = {
@@ -1759,7 +1755,7 @@ async function onSend(){
     if (callActive){ callAwaiting = false; startCallRecognition(); }
     return;
   }
-  if (callActive){ try { speechSynthesis.cancel(); } catch {} callSpeaking = false; stopCallRecognition(); }
+  if (callActive){ try { speechSynthesis.cancel(); } catch {} stopCurrentAudio(); callSpeaking = false; stopCallRecognition(); }
 
   const input = $('input');
   const raw = input.value.trim();
@@ -1859,7 +1855,6 @@ async function onSend(){
   generate();
 }
 
-/* ===== attachments ===== */
 function onPhotoSelected(ev){
   const file = ev.target.files?.[0]; ev.target.value = '';
   if (file) handleFile(file);
@@ -1890,36 +1885,45 @@ document.addEventListener('paste', (e) => {
 });
 
 /* ============================================================
-   VOICE SYSTEM — мужской голос Аксика, скорость, пресеты
+   VOICE SYSTEM — Piper TTS (голос Дмитрий), клиентский
    ============================================================ */
 const VOICE_RATE_KEY = 'axik_voice_rate_v1';
-const MALE_VOICE_RE = /dmitr|pavel|yuri|yuriy|maxim|nikolay|alexandr|alexander|artem|artём|kirill|andrey|andrei|ivan|sergey|sergei|mikhail|misha|igor|vladimir|vlad|denis|anton|boris|konstantin|grigor|oleg|roman|evgen|evgeny|evgeniy|nikita|timur|ruslan|saveliy|stepan|matvey|male\b|man\b|мужск|мужской/i;
-const FEMALE_VOICE_RE = /milena|alena|katya|oksana|elena|olga|irina|svetlana|natalia|natalya|tatiana|tatyana|maria|mariya|anna|daria|darya|polina|yulia|julia|ksenia|ksyusha|female\b|woman\b|женск|женский/i;
-
-let speechVoices = [];
-let selectedVoice = null;
 let voiceRate = 1.15;
 try {
   const r = parseFloat(localStorage.getItem(VOICE_RATE_KEY));
   if (r >= 0.7 && r <= 1.6) voiceRate = r;
 } catch {}
 
+let speechVoices = [];
+let selectedVoice = null;
+let piperModule = null;
+let piperLoadedVoice = false;
+let piperLoadError = false;
+let piperLoadingPromise = null;
+let currentAudio = null;
+let piperWarned = false;
+const PIPER_VOICE = 'ru_RU-dmitri-medium';
+
+function stopCurrentAudio(){
+  if (currentAudio){
+    try { currentAudio.pause(); currentAudio.src = ''; } catch {}
+    currentAudio = null;
+  }
+  try { speechSynthesis.cancel(); } catch {}
+}
+
 function pickAxikVoice(voices){
   if (!voices || !voices.length) return null;
   const isRu = v => /^ru\b|russian|русск/i.test((v.lang || '') + ' ' + (v.name || ''));
   const ruVoices = voices.filter(isRu);
-  const isMale = v => MALE_VOICE_RE.test(v.name || '') && !FEMALE_VOICE_RE.test(v.name || '');
-  const isFemale = v => FEMALE_VOICE_RE.test(v.name || '');
-
+  const MALE = /dmitr|pavel|yuri|maxim|nikolay|alexander|artem|kirill|andrey|ivan|sergey|mikhail|igor|vladimir|denis|anton|boris|konstantin|oleg|roman|evgen|nikita|ruslan|male\b|man\b|мужск|мужской/i;
+  const FEMALE = /milena|alena|katya|oksana|elena|olga|irina|svetlana|natalia|tatiana|maria|anna|daria|polina|yulia|ksenia|female\b|woman\b|женск|женский/i;
+  const isMale = v => MALE.test(v.name || '') && !FEMALE.test(v.name || '');
   let v = ruVoices.find(isMale);
   if (v) return v;
-  v = ruVoices.find(x => !isFemale(x));
+  v = ruVoices.find(x => !FEMALE.test(x.name || ''));
   if (v) return v;
-  v = voices.find(isMale);
-  if (v) return v;
-  v = ruVoices.find(x => x.default) || ruVoices[0];
-  if (v) return v;
-  return voices.find(x => x.default) || voices[0];
+  return ruVoices[0] || voices.find(x => x.default) || voices[0];
 }
 
 function loadSpeechVoices(){
@@ -1942,33 +1946,115 @@ function loadSpeechVoices(){
 function updateVoiceUI(){
   const st = $('voiceStatus');
   if (st){
-    st.textContent = selectedVoice
-      ? (selectedVoice.name + ' · ' + selectedVoice.lang)
-      : 'голос пока не загрузился';
+    if (piperModule){
+      st.textContent = 'Piper · Дмитрий (ru_RU-dmitri-medium)';
+    } else if (piperLoadError){
+      st.textContent = 'Piper не загрузился · браузерный fallback';
+    } else {
+      st.textContent = 'Piper · Дмитрий (загрузится при первом озвучивании)';
+    }
   }
   const sel = $('voiceRateSelect');
   if (sel) sel.value = String(voiceRate);
 }
 
-function speakText(text, { rate, onEnd, onError } = {}){
-  if (!window.speechSynthesis || !text){ onEnd?.(); return; }
+async function loadPiper(){
+  if (piperModule) return piperModule;
+  if (piperLoadError) return null;
+  if (piperLoadingPromise) return piperLoadingPromise;
+
+  piperLoadingPromise = (async () => {
+    try {
+      const m = await import('https://cdn.jsdelivr.net/npm/piper-tts-web@1.0.0/+esm');
+      if (!m || typeof m.predict !== 'function') throw new Error('piper-tts-web: predict не найден');
+      piperModule = m;
+      updateVoiceUI();
+      return m;
+    } catch(e){
+      logError('piper import', e);
+      piperLoadError = true;
+      updateVoiceUI();
+      return null;
+    } finally {
+      piperLoadingPromise = null;
+    }
+  })();
+
+  return piperLoadingPromise;
+}
+
+function speakFallback(text, { rate, onEnd, onError } = {}){
+  if (!window.speechSynthesis){ onEnd?.(); return; }
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ru-RU';
     u.rate = typeof rate === 'number' ? rate : voiceRate;
-    u.pitch = 1.0;
-    u.volume = 1.0;
+    u.pitch = 1.0; u.volume = 1.0;
     if (!speechVoices.length) loadSpeechVoices();
     const voice = selectedVoice || pickAxikVoice(speechSynthesis.getVoices() || []);
     if (voice) u.voice = voice;
     u.onend = () => onEnd?.();
-    u.onerror = (e) => { logError('speech', e); onError?.(); };
+    u.onerror = (e) => { logError('speech fallback', e); onError?.(); };
     speechSynthesis.speak(u);
+  } catch(e){ logError('speakFallback', e); onError?.(); }
+}
+
+async function speakPiper(text, { rate, onEnd, onError } = {}){
+  try {
+    const p = await loadPiper();
+    if (!p) throw new Error('Piper не загрузился');
+
+    if (!piperLoadedVoice){
+      toast('Загружаю голос Дмитрий (~60 МБ, один раз)…');
+    }
+
+    const blob = await p.predict({
+      text: text.slice(0, 1000),
+      voiceId: PIPER_VOICE
+    });
+    if (!blob) throw new Error('Piper: пустой результат');
+
+    piperLoadedVoice = true;
+
+    stopCurrentAudio();
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    try {
+      audio.preservesPitch = true;
+      audio.mozPreservesPitch = true;
+      audio.webkitPreservesPitch = true;
+    } catch {}
+    audio.playbackRate = Math.max(0.8, Math.min(1.6, typeof rate === 'number' ? rate : voiceRate));
+    currentAudio = audio;
+    audio.onended = () => {
+      if (currentAudio === audio) currentAudio = null;
+      try { URL.revokeObjectURL(url); } catch {}
+      onEnd?.();
+    };
+    audio.onerror = (e) => {
+      if (currentAudio === audio) currentAudio = null;
+      try { URL.revokeObjectURL(url); } catch {}
+      logError('piper playback', e);
+      onError?.(e);
+    };
+    await audio.play();
+    return true;
   } catch(e){
-    logError('speakText', e);
-    onError?.();
+    logError('speakPiper', e);
+    if (!piperWarned){
+      piperWarned = true;
+      toast('Piper недоступен: ' + (e?.message || e) + ' — использую браузерный голос');
+    }
+    return false;
   }
+}
+
+function speakText(text, { rate, onEnd, onError } = {}){
+  if (!text){ onEnd?.(); return; }
+  speakPiper(text, { rate, onEnd, onError }).then(ok => {
+    if (!ok) speakFallback(text, { rate, onEnd, onError });
+  });
 }
 
 function testVoice(){
@@ -2090,6 +2176,7 @@ function stopCall(){
   updateCallBtn();
   stopCallRecognition();
   try { speechSynthesis.cancel(); } catch {}
+  stopCurrentAudio();
   toast('Голосовой режим выключен');
 }
 function stopCallRecognition(){
@@ -3123,7 +3210,6 @@ function importData(){
     toast('Скорость голоса: ' + voiceRate + '×');
   });
 
-  // Прогреваем голоса синтеза речи
   loadSpeechVoices();
   if (!speechVoices.length){
     document.addEventListener('pointerdown', function once(){
