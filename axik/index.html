@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' file: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://huggingface.co https://*.hf.co; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: blob: file:; font-src 'self' data: file:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.wikipedia.org https://api.duckduckgo.com https://r.jina.ai https://api.allorigins.win https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://huggingface.co https://*.hf.co; media-src 'self' blob:; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; manifest-src 'self' data:">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
+<title>Axik — чат с ИИ</title>
+
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/experimental.css">
+<!-- Экспериментальный стиль DeepSeek: применяем до отрисовки, чтобы не было вспышки обычной темы. -->
+<script src="js/experimental.js"></script>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <div class="logo">A</div>
+    <div class="sb-name">Axik</div>
+    <button class="icon-btn" style="width:34px;height:34px;font-size:14px;border-radius:10px" onclick="closeSidebar()" aria-label="Закрыть">✕</button>
+  </div>
+  <button class="new-chat" onclick="newChat()">＋ Новый чат</button>
+  <input id="chatSearch" class="chat-search" type="search" placeholder="Поиск по чатам" oninput="renderChatList()">
+  <div class="chat-list" id="chatList"></div>
+  <div class="sidebar-foot">
+    <button class="btn-mini" style="width:100%" onclick="openSettings()">⚙ Настройки</button>
+  </div>
+</aside>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<main class="app">
+  <header>
+    <button class="icon-btn" style="width:40px;height:40px;font-size:16px" onclick="openSidebar()" title="Чаты">☰</button>
+    <div class="logo">A</div>
+    <div class="titles">
+      <h1>Axik</h1>
+      <p id="headerStatus">ИИ-собеседник · отвечает в реальном времени</p>
+    </div>
+    <button class="icon-btn account-btn" id="accountBtn" style="width:40px;height:40px;font-size:15px" onclick="onAccountClick()" title="Аккаунт">👤</button>
+    <button class="icon-btn" style="width:40px;height:40px;font-size:18px" onclick="newChat()" title="Новый чат">＋</button>
+  </header>
+
+  <div class="messages" id="messages"></div>
+
+  <div class="composer">
+    <div class="attach-preview" id="attachPreview">
+      <img id="attachImg" alt="Превью">
+      <button class="attach-rm" onclick="clearAttachment()" title="Удалить">×</button>
+    </div>
+    <div class="doc-preview" id="docPreview">
+      <span>📄</span>
+      <span class="doc-name" id="docName"></span>
+      <button class="doc-rm" onclick="clearDoc()" title="Убрать документ">×</button>
+    </div>
+    <div class="composer-row">
+      <input type="file" id="photoInput" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" onchange="onPhotoSelected(event)">
+      <input type="file" id="docInput" accept=".txt,.md,.markdown,.csv,.json,.pdf" style="display:none" onchange="onDocSelected(event)">
+      <button class="icon-btn" onclick="openPhotoPicker()" title="Прикрепить фото">📎</button>
+      <button class="icon-btn" onclick="openDocPicker()" title="Прикрепить документ">📄</button>
+      <button class="icon-btn web-btn" id="webBtn" onclick="toggleWebSearch()" title="Веб-поиск">🌐</button>
+      <textarea id="input" rows="1" placeholder="Сообщение…"></textarea>
+      <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()" title="Голосовой ввод">🎤</button>
+      <button class="icon-btn call-btn" id="callBtn" onclick="toggleCall()" title="Голосовой режим">📞</button>
+      <button class="send-btn" id="sendBtn" onclick="onSend()" title="Отправить">➤</button>
+    </div>
+    <div class="hint">Enter — отправить · Shift+Enter — новая строка · /help — команды · 🌐 поиск · 📞 звонок</div>
+  </div>
+</main>
+
+<div class="modal" id="settingsModal" onclick="if(event.target===this)closeSettings()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>Настройки</span>
+      <button class="icon-btn" style="width:34px;height:34px;font-size:14px;border-radius:10px" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-section">
+        <div class="settings-section-title">Экспериментальные настройки</div>
+        <div class="settings-row">
+          <label class="settings-label" for="expStyleToggle">
+            <span class="settings-label-main">Стиль DeepSeek <span class="exp-badge">эксперимент</span></span>
+            <span class="settings-hint">Экспериментальная светлая тема в духе чата DeepSeek: закреплённая боковая панель, синий акцент, голубые сообщения и округлая строка ввода. Может меняться.</span>
+          </label>
+          <label class="switch" title="Экспериментальный стиль DeepSeek">
+            <input type="checkbox" id="expStyleToggle" aria-label="Экспериментальный стиль DeepSeek">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+      </div>
+      <div class="settings-row">
+        <label for="voiceRateSelect">Скорость голоса Аксика</label>
+        <select id="voiceRateSelect">
+          <option value="0.9">0.9× — медленно</option>
+          <option value="1.0">1.0× — обычно</option>
+          <option value="1.15">1.15× — чуть быстрее</option>
+          <option value="1.25">1.25× — быстрее</option>
+          <option value="1.4">1.4× — быстро</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <label>Голос Аксика</label>
+        <div class="row-btns">
+          <span id="voiceStatus" class="status-text"></span>
+          <button class="btn-mini" onclick="testVoice()">Прослушать</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <label>ИИ-провайдер</label>
+        <span id="providerStatus" class="status-text"></span>
+      </div>
+      <div class="settings-row">
+        <label>Аккаунт (Supabase)</label>
+        <div class="row-btns">
+          <span id="accountStatus" class="status-text"></span>
+          <button class="btn-mini" id="authActionBtn" onclick="onAuthAction()">Войти</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <label>Память о пользователе</label>
+        <div class="row-btns">
+          <button class="btn-mini" onclick="showMemory()">Показать</button>
+          <button class="btn-mini" onclick="clearMemory()">Очистить</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <label>Совместный чат</label>
+        <div class="row-btns">
+          <button class="btn-mini" onclick="shareCurrentChat()">Поделиться ссылкой</button>
+          <button class="btn-mini danger" id="revokeShareBtn" style="display:none" onclick="revokeShareLink()">Отозвать ссылку</button>
+        </div>
+      </div>
+      <div class="settings-row" id="pwaRow" style="display:none">
+        <label>Установить приложение</label>
+        <button class="btn-mini" onclick="installPWA()">Установить</button>
+      </div>
+      <div class="settings-row">
+        <label>Данные</label>
+        <div class="row-btns">
+          <button class="btn-mini" onclick="exportData()">Экспорт</button>
+          <button class="btn-mini" onclick="importData()">Импорт</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <label>Лог ошибок</label>
+        <div class="row-btns">
+          <button class="btn-mini" onclick="showErrorLog()">Показать</button>
+          <button class="btn-mini" onclick="clearErrorLog()">Очистить</button>
+        </div>
+      </div>
+      <details class="sql-details">
+        <summary style="cursor:pointer">SQL для Supabase (таблицы, RLS, лимиты, общий доступ) — файл supabase/axik-security.sql</summary>
+        <pre>
+-- ============================================================
+-- Axik security schema for Supabase
+-- Выполнить целиком в Supabase → SQL Editor (роль postgres).
+-- Скрипт идемпотентный: его можно запускать повторно.
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- 1. Таблицы
+-- ------------------------------------------------------------
+create table if not exists public.axik_user_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  chats jsonb not null default '[]'::jsonb,
+  deleted jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.axik_user_data add column if not exists deleted jsonb not null default '{}'::jsonb;
+alter table public.axik_user_data add column if not exists chats jsonb not null default '[]'::jsonb;
+alter table public.axik_user_data add column if not exists updated_at timestamptz not null default now();
+
+create table if not exists public.axik_memory (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  memory jsonb not null default '[]'::jsonb,
+  cleared_at bigint not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table public.axik_memory add column if not exists memory jsonb not null default '[]'::jsonb;
+alter table public.axik_memory add column if not exists cleared_at bigint not null default 0;
+alter table public.axik_memory add column if not exists updated_at timestamptz not null default now();
+
+-- Общие чаты: доступ только по 32-символьному секретному id.
+-- owner_id — единственный, кто может изменять чат; остальные читают по ссылке.
+create table if not exists public.axik_shared (
+  id text primary key,
+  data jsonb not null default '{}'::jsonb,
+  owner_id uuid references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.axik_shared add column if not exists data jsonb not null default '{}'::jsonb;
+alter table public.axik_shared add column if not exists owner_id uuid references auth.users(id) on delete cascade;
+alter table public.axik_shared add column if not exists created_at timestamptz not null default now();
+alter table public.axik_shared add column if not exists updated_at timestamptz not null default now();
+create index if not exists axik_shared_owner_idx on public.axik_shared(owner_id);
+create index if not exists axik_shared_updated_idx on public.axik_shared(updated_at);
+
+-- Жалобы на ответы ИИ. Читать их через клиентский API нельзя.
+create table if not exists public.axik_reports (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  text text not null,
+  created_at timestamptz not null default now(),
+  constraint axik_reports_text_len check (char_length(btrim(text)) between 1 and 4000)
+);
+alter table public.axik_reports add column if not exists user_id uuid default auth.uid() references auth.users(id) on delete cascade;
+alter table public.axik_reports add column if not exists created_at timestamptz not null default now();
+create index if not exists axik_reports_user_created_idx on public.axik_reports(user_id, created_at desc);
+
+-- Внутренний журнал частоты запросов (rate limit). Клиентам недоступен.
+create table if not exists public.axik_rate_events (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  bucket text not null check (bucket ~ '^[a-z0-9_]{1,40}$'),
+  created_at timestamptz not null default now()
+);
+create index if not exists axik_rate_events_lookup_idx on public.axik_rate_events(user_id, bucket, created_at desc);
+
+-- ------------------------------------------------------------
+-- 2. RLS: убираем старые политики и включаем строгий режим
+-- ------------------------------------------------------------
+do $$
+declare p record;
+begin
+  for p in
+    select policyname, tablename
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in ('axik_user_data','axik_memory','axik_shared','axik_reports','axik_rate_events')
+  loop
+    execute format('drop policy %I on public.%I', p.policyname, p.tablename);
+  end loop;
+end $$;
+
+alter table public.axik_user_data enable row level security;
+alter table public.axik_memory enable row level security;
+alter table public.axik_shared enable row level security;
+alter table public.axik_reports enable row level security;
+alter table public.axik_rate_events enable row level security;
+
+create policy "axik_user_data_own" on public.axik_user_data
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "axik_memory_own" on public.axik_memory
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "axik_reports_insert_own" on public.axik_reports
+  for insert to authenticated
+  with check (user_id = auth.uid());
+
+-- Прямых прав на таблицы у клиентов нет: только RLS-политики выше и RPC ниже.
+revoke all on public.axik_user_data, public.axik_memory, public.axik_shared,
+              public.axik_reports, public.axik_rate_events from public, anon, authenticated;
+
+grant select, insert, update, delete on public.axik_user_data to authenticated;
+grant select, insert, update, delete on public.axik_memory to authenticated;
+grant insert (text) on public.axik_reports to authenticated;
+
+-- ------------------------------------------------------------
+-- 3. Rate limit и очистка внутренних данных
+-- ------------------------------------------------------------
+create or replace function public.axik_rate_limit_user(
+  p_user_id uuid,
+  p_bucket text,
+  p_limit integer,
+  p_window_seconds integer
+) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+begin
+  if p_user_id is null then
+    raise exception 'auth required' using errcode = '42501';
+  end if;
+  if p_bucket is null or p_bucket !~ '^[a-z0-9_]{1,40}$'
+     or p_limit is null or p_limit &lt; 1 or p_limit &gt; 1000
+     or p_window_seconds is null or p_window_seconds &lt; 1 or p_window_seconds &gt; 86400 then
+    raise exception 'bad rate limit arguments' using errcode = '22023';
+  end if;
+
+  -- Сериализуем проверку и вставку события для пары (пользователь, bucket),
+  -- чтобы параллельные запросы не проскакивали лимит.
+  perform pg_advisory_xact_lock(hashtext('axik_rate:' || p_user_id::text || ':' || p_bucket)::bigint);
+
+  delete from public.axik_rate_events
+   where user_id = p_user_id
+     and created_at &lt; now() - interval '2 days';
+
+  select count(*) into v_count
+    from public.axik_rate_events
+   where user_id = p_user_id
+     and bucket = p_bucket
+     and created_at &gt; now() - make_interval(secs =&gt; p_window_seconds);
+
+  if v_count &gt;= p_limit then
+    raise exception 'rate limit exceeded' using errcode = 'P0001';
+  end if;
+
+  insert into public.axik_rate_events(user_id, bucket)
+  values (p_user_id, p_bucket);
+end;
+$$;
+
+-- Старая клиентская обёртка axik_rate_limit больше не нужна: лимиты считает
+-- только Edge Function (service_role) через axik_rate_limit_user.
+drop function if exists public.axik_rate_limit(text, integer, integer);
+
+-- Удаление всех облачных данных текущего пользователя (кнопка «Сбросить»).
+create or replace function public.axik_delete_my_data()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'auth required' using errcode = '42501';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('axik_share:' || v_uid::text)::bigint);
+
+  delete from public.axik_shared where owner_id = v_uid;
+  delete from public.axik_user_data where user_id = v_uid;
+  delete from public.axik_memory where user_id = v_uid;
+  delete from public.axik_reports where user_id = v_uid;
+  delete from public.axik_rate_events where user_id = v_uid;
+end;
+$$;
+
+-- Подтверждение возраста 13+ записывается только сервером в app_metadata.
+-- Пользователь не может изменить app_metadata напрямую через Supabase Auth API.
+create or replace function public.axik_accept_age()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_meta jsonb;
+begin
+  if v_uid is null then
+    raise exception 'auth required' using errcode = '42501';
+  end if;
+
+  select u.raw_app_meta_data into v_meta from auth.users u where u.id = v_uid;
+  if not found then
+    raise exception 'user not found' using errcode = 'P0001';
+  end if;
+  if coalesce(v_meta -&gt;&gt; 'age13', '') = 'true' then
+    return;
+  end if;
+
+  perform public.axik_rate_limit_user(v_uid, 'accept_age', 10, 3600);
+
+  update auth.users u
+     set raw_app_meta_data = coalesce(u.raw_app_meta_data, '{}'::jsonb) || jsonb_build_object('age13', true)
+   where u.id = v_uid;
+end;
+$$;
+
+-- ------------------------------------------------------------
+-- 4. Жалобы: триггер ставит user_id, чистит текст и ограничивает частоту
+-- ------------------------------------------------------------
+create or replace function public.axik_reports_before_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'auth required' using errcode = '42501';
+  end if;
+
+  new.user_id := auth.uid();
+  new.text := btrim(new.text);
+  if new.text is null or char_length(new.text) &lt; 1 or char_length(new.text) &gt; 4000 then
+    raise exception 'bad report' using errcode = '22023';
+  end if;
+
+  perform public.axik_rate_limit_user(new.user_id, 'report', 10, 3600);
+  return new;
+end;
+$$;
+
+drop trigger if exists axik_reports_before_insert on public.axik_reports;
+create trigger axik_reports_before_insert
+  before insert on public.axik_reports
+  for each row execute function public.axik_reports_before_insert();
+
+-- ------------------------------------------------------------
+-- 5. Общие чаты: чтение по ссылке, запись только владельцем
+-- ------------------------------------------------------------
+-- Приводим сообщение к безопасному виду: только известные поля,
+-- без docText/image/docName и прочих пользовательских данных.
+create or replace function public.axik_clean_shared_message(p_msg jsonb)
+returns jsonb
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  v_role text;
+  v_mid text;
+  v_content text;
+  v_ts numeric;
+  v_out jsonb;
+  v_src jsonb;
+  v_sources jsonb := '[]'::jsonb;
+  v_k text;
+  v_txt text;
+begin
+  if p_msg is null or jsonb_typeof(p_msg) &lt;&gt; 'object' then
+    return null;
+  end if;
+
+  v_role := case when jsonb_typeof(p_msg -&gt; 'role') = 'string' then p_msg -&gt;&gt; 'role' else '' end;
+  if v_role not in ('user', 'assistant') then
+    return null;
+  end if;
+
+  v_mid := case when jsonb_typeof(p_msg -&gt; 'mid') = 'string' then p_msg -&gt;&gt; 'mid' else '' end;
+  if v_mid !~ '^[A-Za-z0-9_-]{6,80}$' then
+    return null;
+  end if;
+
+  v_content := case when jsonb_typeof(p_msg -&gt; 'content') = 'string'
+                    then left(p_msg -&gt;&gt; 'content', 100000) else '' end;
+
+  if jsonb_typeof(p_msg -&gt; 'ts') = 'number' then
+    v_ts := least(greatest((p_msg -&gt;&gt; 'ts')::numeric, 0), 9999999999999);
+  else
+    v_ts := floor(extract(epoch from now()) * 1000);
+  end if;
+
+  v_out := jsonb_build_object(
+    'mid', v_mid,
+    'role', v_role,
+    'content', v_content,
+    'ts', v_ts
+  );
+
+  if jsonb_typeof(p_msg -&gt; 'sources') = 'array' then
+    for v_src in select value from jsonb_array_elements(p_msg -&gt; 'sources') loop
+      if jsonb_typeof(v_src) = 'object'
+         and jsonb_typeof(v_src -&gt; 'url') = 'string'
+         and (v_src -&gt;&gt; 'url') ~* '^https?://' then
+        v_sources := v_sources || jsonb_build_array(jsonb_build_object(
+          'url', left(v_src -&gt;&gt; 'url', 2000),
+          'title', left(coalesce(case when jsonb_typeof(v_src -&gt; 'title') = 'string' then v_src -&gt;&gt; 'title' else '' end, ''), 200),
+          'snippet', left(coalesce(case when jsonb_typeof(v_src -&gt; 'snippet') = 'string' then v_src -&gt;&gt; 'snippet' else '' end, ''), 400)
+        ));
+        if jsonb_array_length(v_sources) &gt;= 6 then
+          exit;
+        end if;
+      end if;
+    end loop;
+    if jsonb_array_length(v_sources) &gt; 0 then
+      v_out := v_out || jsonb_build_object('sources', v_sources);
+    end if;
+  end if;
+
+  foreach v_k in array array['webNote','model','cmd'] loop
+    if jsonb_typeof(p_msg -&gt; v_k) = 'string' then
+      v_txt := left(p_msg -&gt;&gt; v_k, 300);
+      if v_txt &lt;&gt; '' then
+        v_out := v_out || jsonb_build_object(v_k, v_txt);
+      end if;
+    end if;
+  end loop;
+
+  foreach v_k in array array['forceWeb','error'] loop
+    if (p_msg -&gt; v_k) = 'true'::jsonb then
+      v_out := v_out || jsonb_build_object(v_k, true);
+    end if;
+  end loop;
+
+  return v_out;
+end;
+$$;
+
+-- Чтение по ссылке. Возвращает только очищенные данные (даже если в старых
+-- записях остались docText/image/docName) и признак _canWrite для текущего пользователя.
+create or replace function public.axik_share_get(p_id text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_owner uuid;
+  v_data jsonb;
+  v_removed jsonb := '[]'::jsonb;
+  v_msgs jsonb := '[]'::jsonb;
+  v_title text;
+  v_msg jsonb;
+  v_clean jsonb;
+begin
+  if p_id is null or p_id !~ '^[a-f0-9]{32}$' then
+    return null;
+  end if;
+
+  select s.owner_id, s.data
+    into v_owner, v_data
+    from public.axik_shared s
+   where s.id = p_id
+     and s.updated_at &gt; now() - interval '90 days';
+  if not found then
+    return null;
+  end if;
+
+  if jsonb_typeof(v_data) is distinct from 'object' then
+    v_data := '{}'::jsonb;
+  end if;
+
+  if jsonb_typeof(v_data -&gt; 'removed') = 'array' then
+    select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb)
+      into v_removed
+      from (
+        select x
+          from jsonb_array_elements_text(v_data -&gt; 'removed') as t(x)
+         where x ~ '^[A-Za-z0-9_-]{6,80}$'
+         order by x
+         limit 500
+      ) d;
+  end if;
+
+  if jsonb_typeof(v_data -&gt; 'messages') = 'array' then
+    for v_msg in select value from jsonb_array_elements(v_data -&gt; 'messages') loop
+      v_clean := public.axik_clean_shared_message(v_msg);
+      if v_clean is not null and not (v_removed ? (v_clean -&gt;&gt; 'mid')) then
+        v_msgs := v_msgs || jsonb_build_array(v_clean);
+        exit when jsonb_array_length(v_msgs) &gt;= 200;
+      end if;
+    end loop;
+  end if;
+
+  v_title := left(btrim(case when jsonb_typeof(v_data -&gt; 'title') = 'string'
+                             then v_data -&gt;&gt; 'title' else '' end), 120);
+  if v_title = '' then
+    v_title := 'Чат';
+  end if;
+
+  return jsonb_build_object(
+    'title', v_title,
+    'messages', v_msgs,
+    'removed', v_removed,
+    '_canWrite', (v_owner is not null and v_uid is not null and v_owner = v_uid)
+  );
+end;
+$$;
+
+-- Запись общего чата. Только владелец (owner_id = auth.uid()).
+-- Старые записи без owner_id остаются доступны только для чтения.
+create or replace function public.axik_share_put(p_id text, p_data jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_owner uuid;
+  v_old jsonb;
+  v_created boolean := false;
+  v_old_msgs jsonb := '[]'::jsonb;
+  v_new_msgs jsonb := '[]'::jsonb;
+  v_removed jsonb := '[]'::jsonb;
+  v_out_msgs jsonb := '[]'::jsonb;
+  v_title text := '';
+  v_msg jsonb;
+  v_clean jsonb;
+  v_mid text;
+  v_added integer := 0;
+  v_out jsonb;
+begin
+  if v_uid is null then
+    raise exception 'auth required' using errcode = '42501';
+  end if;
+  if p_id is null or p_id !~ '^[a-f0-9]{32}$' then
+    raise exception 'bad id' using errcode = '22023';
+  end if;
+  if p_data is null or jsonb_typeof(p_data) &lt;&gt; 'object' then
+    raise exception 'bad data' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_data -&gt; 'messages') is distinct from 'array' then
+    raise exception 'bad data' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_data -&gt; 'messages') &gt; 200 then
+    raise exception 'too many messages' using errcode = '22023';
+  end if;
+  if octet_length(p_data::text) &gt; 900000 then
+    raise exception 'too large' using errcode = '22023';
+  end if;
+
+  -- Один владелец за раз: квоты (20 ссылок) и лимиты не обходятся параллельными вызовами.
+  perform pg_advisory_xact_lock(hashtext('axik_share:' || v_uid::text)::bigint);
+
+  select s.owner_id, s.data
+    into v_owner, v_old
+    from public.axik_shared s
+   where s.id = p_id
+     for update;
+
+  if not found then
+    perform public.axik_rate_limit_user(v_uid, 'share_create', 10, 3600);
+    perform public.axik_rate_limit_user(v_uid, 'share_write', 30, 60);
+    if (select count(*) from public.axik_shared s where s.owner_id = v_uid) &gt;= 20 then
+      raise exception 'share limit reached' using errcode = 'P0001';
+    end if;
+    v_owner := v_uid;
+    v_old := '{}'::jsonb;
+    v_created := true;
+  else
+    if v_owner is null or v_owner &lt;&gt; v_uid then
+      raise exception 'not share owner' using errcode = '42501';
+    end if;
+    perform public.axik_rate_limit_user(v_uid, 'share_write', 30, 60);
+  end if;
+
+  -- Объединённый список скрытых сообщений (только mid, не больше 500).
+  select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb)
+    into v_removed
+    from (
+      select x
+        from (
+          select jsonb_array_elements_text(
+                   case when jsonb_typeof(v_old -&gt; 'removed') = 'array' then v_old -&gt; 'removed' else '[]'::jsonb end
+                 ) as x
+          union
+          select jsonb_array_elements_text(
+                   case when jsonb_typeof(p_data -&gt; 'removed') = 'array' then p_data -&gt; 'removed' else '[]'::jsonb end
+                 ) as x
+        ) u
+       where x ~ '^[A-Za-z0-9_-]{6,80}$'
+       order by x
+       limit 500
+    ) d;
+
+  -- Чистим старые сообщения (на случай legacy-данных с docName/image/docText).
+  if jsonb_typeof(v_old -&gt; 'messages') = 'array' then
+    for v_msg in select value from jsonb_array_elements(v_old -&gt; 'messages') loop
+      v_clean := public.axik_clean_shared_message(v_msg);
+      if v_clean is not null then
+        v_old_msgs := v_old_msgs || jsonb_build_array(v_clean);
+      end if;
+    end loop;
+  end if;
+
+  -- Добавляем только новые сообщения: существующие mid перезаписать нельзя.
+  for v_msg in select value from jsonb_array_elements(p_data -&gt; 'messages') loop
+    v_clean := public.axik_clean_shared_message(v_msg);
+    if v_clean is null then
+      continue;
+    end if;
+    v_mid := v_clean -&gt;&gt; 'mid';
+    if exists (select 1 from jsonb_array_elements(v_old_msgs) e where e -&gt;&gt; 'mid' = v_mid) then
+      continue;
+    end if;
+    if exists (select 1 from jsonb_array_elements(v_new_msgs) e where e -&gt;&gt; 'mid' = v_mid) then
+      continue;
+    end if;
+    v_new_msgs := v_new_msgs || jsonb_build_array(v_clean);
+    v_added := v_added + 1;
+    if v_added &gt;= 200 then
+      exit;
+    end if;
+  end loop;
+
+  -- Оставляем 200 самых свежих сообщений, исключая скрытые, и сортируем по времени.
+  select coalesce(jsonb_agg(m order by ts), '[]'::jsonb)
+    into v_out_msgs
+    from (
+      select m, (m -&gt;&gt; 'ts')::numeric as ts
+        from jsonb_array_elements(v_old_msgs || v_new_msgs) m
+       where not (v_removed ? (m -&gt;&gt; 'mid'))
+       order by (m -&gt;&gt; 'ts')::numeric desc
+       limit 200
+    ) t;
+
+  v_title := left(btrim(coalesce(
+    case when jsonb_typeof(p_data -&gt; 'title') = 'string' then p_data -&gt;&gt; 'title' else '' end,
+    ''
+  )), 120);
+  if v_title = '' then
+    v_title := left(coalesce(
+      case when jsonb_typeof(v_old -&gt; 'title') = 'string' then v_old -&gt;&gt; 'title' else '' end,
+      ''
+    ), 120);
+  end if;
+  if v_title = '' then
+    v_title := 'Чат';
+  end if;
+
+  v_out := jsonb_build_object(
+    'title', v_title,
+    'messages', v_out_msgs,
+    'removed', v_removed
+  );
+
+  if octet_length(v_out::text) &gt; 1000000 then
+    raise exception 'chat too large' using errcode = '22023';
+  end if;
+
+  if v_created then
+    insert into public.axik_shared(id, data, owner_id, created_at, updated_at)
+    values (p_id, v_out, v_uid, now(), now());
+  else
+    update public.axik_shared
+       set data = v_out,
+           updated_at = now()
+     where id = p_id;
+  end if;
+end;
+$$;
+
+-- Отзыв ссылки владельцем.
+create or replace function public.axik_share_delete(p_id text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'auth required' using errcode = '42501';
+  end if;
+  if p_id is null or p_id !~ '^[a-f0-9]{32}$' then
+    raise exception 'bad id' using errcode = '22023';
+  end if;
+
+  -- Сериализуем с axik_share_put/axik_delete_my_data того же владельца.
+  perform pg_advisory_xact_lock(hashtext('axik_share:' || v_uid::text)::bigint);
+
+  delete from public.axik_shared s
+   where s.id = p_id
+     and s.owner_id = v_uid;
+
+  if not found then
+    raise exception 'not share owner' using errcode = '42501';
+  end if;
+end;
+$$;
+
+-- TTL: ссылки, которые не обновлялись 90 дней, не читаются (см. axik_share_get) и удаляются этой функцией.
+-- Запускать по расписанию, например через pg_cron:
+--   select cron.schedule('axik-cleanup-shares', '0 3 * * *', $$select public.axik_cleanup_expired_shares()$$);
+create or replace function public.axik_cleanup_expired_shares()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer := 0;
+begin
+  delete from public.axik_shared where updated_at &lt; now() - interval '90 days';
+  get diagnostics v_count = row_count;
+  delete from public.axik_rate_events where created_at &lt; now() - interval '2 days';
+  return v_count;
+end;
+$$;
+
+-- ------------------------------------------------------------
+-- 6. Права на функции (EXECUTE по умолчанию у PUBLIC отзываем везде)
+-- ------------------------------------------------------------
+revoke all on function public.axik_rate_limit_user(uuid, text, integer, integer) from public, anon, authenticated;
+grant execute on function public.axik_rate_limit_user(uuid, text, integer, integer) to service_role;
+
+revoke all on function public.axik_clean_shared_message(jsonb) from public, anon, authenticated;
+
+revoke all on function public.axik_delete_my_data() from public, anon;
+grant execute on function public.axik_delete_my_data() to authenticated;
+
+revoke all on function public.axik_accept_age() from public, anon;
+grant execute on function public.axik_accept_age() to authenticated;
+
+revoke all on function public.axik_reports_before_insert() from public, anon, authenticated;
+
+revoke all on function public.axik_share_get(text) from public;
+grant execute on function public.axik_share_get(text) to anon, authenticated;
+
+revoke all on function public.axik_share_put(text, jsonb) from public, anon;
+grant execute on function public.axik_share_put(text, jsonb) to authenticated;
+
+revoke all on function public.axik_share_delete(text) from public, anon;
+grant execute on function public.axik_share_delete(text) to authenticated;
+
+revoke all on function public.axik_cleanup_expired_shares() from public, anon, authenticated;
+grant execute on function public.axik_cleanup_expired_shares() to service_role;
+
+-- Проверка после выполнения (должно вернуться 5 таблиц с rowsecurity = true):
+-- select tablename, rowsecurity from pg_tables
+--  where schemaname = 'public'
+--    and tablename in ('axik_user_data','axik_memory','axik_shared','axik_reports','axik_rate_events');
+</pre>
+      </details>
+      <div class="settings-row">
+        <label>Удалить все чаты и настройки</label>
+        <button class="btn-mini danger" onclick="resetAll()">Сбросить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="authModal" onclick="if(event.target===this)closeAuth()">
+  <div class="modal-card" style="max-width:430px">
+    <div class="modal-head">
+      <span id="authTitle">Вход в Axik</span>
+      <button class="icon-btn" style="width:34px;height:34px;font-size:14px;border-radius:10px" onclick="closeAuth()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="auth-tabs">
+        <button class="btn-mini active" id="tabLogin" onclick="setAuthMode('login')">Вход</button>
+        <button class="btn-mini" id="tabSignup" onclick="setAuthMode('signup')">Регистрация</button>
+      </div>
+      <div class="field">
+        <label for="authEmail">Email</label>
+        <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="authPassword">Пароль</label>
+        <input type="password" id="authPassword" placeholder="Пароль (при регистрации — от 8 символов)" autocomplete="current-password" maxlength="128">
+      </div>
+      <div id="authError" style="font-size:12.5px;font-weight:700;display:none"></div>
+      <div id="authInfo" style="color:var(--muted);font-size:12px;display:none"></div>
+      <button class="new-chat" id="authSubmitBtn" style="margin-bottom:0" onclick="submitAuth()">Войти</button>
+      <button class="btn-mini" style="width:100%" onclick="closeAuth()">Продолжить без аккаунта</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Локальные библиотеки (vendor/) и скрипты подключаются в фиксированном порядке. -->
+<script src="vendor/marked.umd.js"></script>
+<script src="vendor/dompurify.min.js"></script>
+<script src="vendor/supabase.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/libs.js"></script>
+<script src="js/markdown.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/web-search.js"></script>
+<script src="js/commands.js"></script>
+<script src="js/documents.js"></script>
+<script src="js/chats.js"></script>
+<script src="js/render.js"></script>
+<script src="js/composer.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/providers.js"></script>
+<script src="js/generate.js"></script>
+<script src="js/shared.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/gate.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/init.js"></script>
+</body>
+</html>

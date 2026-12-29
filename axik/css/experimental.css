@@ -1,0 +1,483 @@
+/* ============================================================
+   Axik — экспериментальный стиль «DeepSeek»
+   Включается переключателем «Стиль DeepSeek» в Настройках (js/experimental.js).
+   Активен только при <html data-style="deepseek">; основной styles.css не меняется.
+   Ориентир — стартовый экран chat.deepseek.com:
+   белый фон, синий акцент #4D6BFE, сверху слева синий логотип-иконка и
+   белая пилюля-панель с кнопками, по центру приветствие и большая карточка
+   ввода с пилюлями-переключателями и круглой кнопкой отправки.
+   Меню (сайдбар) выдвигается по кнопке; на десктопе пустой чат центрируется.
+   Без свечений: у синих элементов тени отключены, остальные тени нейтральные.
+   ============================================================ */
+
+  html[data-style="deepseek"]{
+    color-scheme: light;
+    --bg:#ffffff;
+    --surface:rgba(255,255,255,.92);
+    --surface-2:#f5f7fb;
+    --surface-solid:#ffffff;
+    --ink:#1f2329;
+    --muted:#6b7280;
+    --dim:#9aa3b2;
+    --line:rgba(31,35,41,.08);
+    --line-strong:rgba(31,35,41,.16);
+    --accent:#4d6bfe;
+    --accent-ink:#ffffff;
+    --bubble-ai:transparent;
+    --bubble-ai-border:transparent;
+    --bubble-user:#eff6ff;
+    --bubble-user-ink:#1f2329;
+    --code-bg:#f5f7fb;
+    --shadow:0 24px 60px -30px rgba(15,23,42,.25);
+    --btn-shadow:none;
+  }
+
+  /* ===== Фон и база ===== */
+  html[data-style="deepseek"],
+  html[data-style="deepseek"] body{background:#ffffff}
+  html[data-style="deepseek"] body{color:#1f2329}
+  html[data-style="deepseek"] body::before,
+  html[data-style="deepseek"] body::after{display:none}
+  html[data-style="deepseek"] ::selection{background:#dbe6ff;color:#111827}
+  html[data-style="deepseek"] ::placeholder{color:#9aa3b2}
+
+  /* ===== Иконки-кнопки (плоские, без рамок) ===== */
+  html[data-style="deepseek"] .icon-btn{
+    background:transparent;border:1px solid transparent;border-radius:50%;
+    color:#5b667a;box-shadow:none;
+  }
+  html[data-style="deepseek"] .icon-btn:hover{background:#f1f5fb;border-color:transparent;color:#1f2329}
+  html[data-style="deepseek"] .modal-head .icon-btn,
+  html[data-style="deepseek"] .sidebar-head .icon-btn{border-radius:50% !important}
+  html[data-style="deepseek"] .account-btn.logged{
+    background:#eef3ff;border-color:transparent;color:#3152e8;font-weight:700;
+  }
+  html[data-style="deepseek"] .account-btn.logged:hover{background:#e2ebff;color:#3152e8}
+
+  /* ===== Верхняя панель: синий логотип + белая пилюля с кнопками ===== */
+  html[data-style="deepseek"] .app > header{
+    --hpad:18px;
+    position:relative;z-index:30;
+    gap:0;justify-content:flex-start;
+    padding:16px var(--hpad) 0;
+    background:transparent;border-bottom:none;
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  /* Пилюля-подложка под тремя кнопками: [☰] [аккаунт] [＋] */
+  html[data-style="deepseek"] .app > header::before{
+    content:"";position:absolute;z-index:0;pointer-events:none;
+    left:calc(var(--hpad) + 35px);top:16px;
+    width:120px;height:44px;border-radius:999px;
+    background:#ffffff;border:1px solid #e2e8f1;
+    box-shadow:0 2px 10px -6px rgba(15,23,42,.18);
+  }
+  /* Логотип в шапке — синий знак без подложки, как иконка-кит у DeepSeek */
+  html[data-style="deepseek"] .app > header > .logo{
+    display:grid;order:0;position:relative;z-index:1;
+    width:30px;height:30px;flex:0 0 30px;margin:7px 8px 7px 0;
+    border:none;border-radius:0;background:transparent;box-shadow:none;
+  }
+  html[data-style="deepseek"] .app > header > .logo::before{background:#4d6bfe;inset:4%}
+  html[data-style="deepseek"] .app > header > .titles{display:none}
+  html[data-style="deepseek"] .app > header > .icon-btn{
+    order:1;position:relative;z-index:1;
+    width:34px !important;height:34px !important;
+    margin:5px 2px;padding:0;font-size:15px !important;
+  }
+
+  /* ===== Боковое меню (выдвижное) ===== */
+  html[data-style="deepseek"] .sidebar{
+    width:260px;max-width:86vw;
+    padding:18px 14px 14px;
+    background:#f9faff;
+    border-right:1px solid #c9d3e3;
+    box-shadow:none;
+  }
+  html[data-style="deepseek"] .sidebar-head{gap:10px;padding:0 4px;margin-bottom:16px}
+  html[data-style="deepseek"] .sidebar-head .logo{
+    width:34px;height:34px;border-radius:10px;font-size:15px;
+    background:#4d6bfe;border:none;box-shadow:none;
+  }
+  html[data-style="deepseek"] .sb-name{font-weight:700;font-size:16.5px;letter-spacing:-.1px;color:#1f2329}
+  html[data-style="deepseek"] .new-chat{
+    gap:6px;padding:11px 14px;margin-bottom:14px;
+    background:#4d6bfe;color:#ffffff;border:1px solid #4d6bfe;
+    border-radius:12px;font-size:14px;font-weight:600;
+    box-shadow:none;
+  }
+  html[data-style="deepseek"] .new-chat:hover{
+    background:#3f5cf0;border-color:#3f5cf0;opacity:1;transform:none;
+  }
+  html[data-style="deepseek"] .chat-search{
+    background:#ffffff;border:1px solid #e3e9f3;border-radius:10px;
+    color:#1f2329;padding:9px 12px;margin-bottom:10px;
+  }
+  html[data-style="deepseek"] .chat-search:focus{border-color:#a9bcff}
+  html[data-style="deepseek"] .chat-list{gap:2px}
+  html[data-style="deepseek"] .chat-list::before{
+    content:"Чаты";flex-shrink:0;
+    padding:6px 10px 4px;font-size:11px;font-weight:700;letter-spacing:.6px;
+    text-transform:uppercase;color:#9aa3b2;
+  }
+  html[data-style="deepseek"] .chat-item{
+    gap:6px;padding:9px 10px;border-radius:10px;
+    font-size:13.5px;color:#3f4a5c;border:1px solid transparent;
+  }
+  html[data-style="deepseek"] .chat-item:hover{background:#eef3ff;color:#1f2329}
+  html[data-style="deepseek"] .chat-item.active{
+    background:#e6eeff;color:#3152e8;border-color:transparent;font-weight:600;
+  }
+  html[data-style="deepseek"] .chat-item-rm{color:#94a3b8;opacity:.8}
+  html[data-style="deepseek"] .chat-item:hover .chat-item-rm{opacity:1}
+  html[data-style="deepseek"] .chat-item-rm:hover,
+  html[data-style="deepseek"] .chat-item .chat-item-rm.on{color:#3152e8}
+  html[data-style="deepseek"] .sidebar-foot{
+    border-top:1px solid #c9d3e3;padding-top:10px;margin-top:10px;
+  }
+  html[data-style="deepseek"] .overlay{background:rgba(15,23,42,.32)}
+
+  /* ===== Сообщения ===== */
+  html[data-style="deepseek"] .messages{
+    padding:24px max(20px, calc((100% - 840px)/2)) 16px;
+    gap:26px;
+  }
+  html[data-style="deepseek"] .msg{gap:12px;align-items:flex-start}
+  html[data-style="deepseek"] .msg.user{flex-direction:row-reverse;align-items:flex-end}
+  html[data-style="deepseek"] .msg.user .avatar{display:none}
+  html[data-style="deepseek"] .avatar.ai{
+    width:30px;height:30px;border-radius:50%;margin-top:1px;
+    background:#4d6bfe;border:none;box-shadow:none;
+  }
+  html[data-style="deepseek"] .bubble{font-size:15px;line-height:1.65}
+  html[data-style="deepseek"] .msg.assistant .bubble{
+    flex:1;min-width:0;max-width:100%;
+    background:transparent;border:none;border-radius:0;padding:0;
+    color:#1f2329;box-shadow:none;
+  }
+  html[data-style="deepseek"] .msg.user .bubble{
+    max-width:min(72%,600px);padding:10px 16px;border-radius:18px;
+    background:#eff6ff;color:#1f2329;border:none;box-shadow:none;
+  }
+  html[data-style="deepseek"] .msg-img{
+    border:1px solid #e3e9f3;border-radius:14px;background:#f5f7fb;
+  }
+  html[data-style="deepseek"] .msg.user .doc-chip{
+    background:#dbeafe;border:1px solid #c7ddff;color:#1e40af;
+  }
+  html[data-style="deepseek"] .msg.assistant .doc-chip{
+    background:#f5f7fb;border:1px solid #e3e9f3;color:#3f4a5c;
+  }
+  html[data-style="deepseek"] .msg-actions{
+    margin-top:10px;padding-top:0;border-top:none;gap:2px;
+  }
+  html[data-style="deepseek"] .act-btn{
+    background:transparent;border:1px solid transparent;border-radius:8px;
+    padding:5px 8px;font-size:12px;color:#8b95a7;
+  }
+  html[data-style="deepseek"] .act-btn:hover{
+    background:#eef3ff;border-color:transparent;color:#3152e8;
+  }
+
+  /* ===== Веб-поиск и источники ===== */
+  html[data-style="deepseek"] .search-status{
+    background:#f5f7fb;border:1px solid #e7ecf4;color:#5b667a;
+  }
+  html[data-style="deepseek"] .sources-box{border-top:1px solid #edf1f7;color:#6b7280}
+  html[data-style="deepseek"] .sources-box summary{color:#3152e8}
+  html[data-style="deepseek"] .sources-list a{color:#3152e8;text-decoration-color:#c3d0ff}
+  html[data-style="deepseek"] .source-snippet{color:#8b95a7}
+  html[data-style="deepseek"] .web-note{
+    background:#f7f9fd;border:1px dashed #dbe3ef;color:#6b7280;
+  }
+  html[data-style="deepseek"] .typing i{background:#4d6bfe}
+
+  /* ===== Приветствие: маленький синий знак + заголовок в одну строку ===== */
+  html[data-style="deepseek"] .welcome{max-width:840px;padding:8px 8px 22px;text-align:center}
+  html[data-style="deepseek"] .welcome-logo{
+    display:inline-grid;vertical-align:middle;
+    width:32px;height:32px;border-radius:9px;margin:0 9px 0 0;
+    background:transparent;border:none;box-shadow:none;
+  }
+  html[data-style="deepseek"] .welcome-logo::before{background:#4d6bfe;inset:4%}
+  html[data-style="deepseek"] .welcome h2{
+    display:inline;vertical-align:middle;margin:0;
+    font-size:27px;font-weight:700;letter-spacing:-.4px;line-height:1.3;color:#1f2329;
+  }
+  html[data-style="deepseek"] .welcome p,
+  html[data-style="deepseek"] .suggests{display:none}
+
+  /* ===== Markdown ===== */
+  html[data-style="deepseek"] .md-body h1,
+  html[data-style="deepseek"] .md-body h2,
+  html[data-style="deepseek"] .md-body h3,
+  html[data-style="deepseek"] .md-body h4,
+  html[data-style="deepseek"] .md-body strong{color:#111827}
+  html[data-style="deepseek"] .md-body a{color:#3152e8;text-decoration-color:#b9c8ff}
+  html[data-style="deepseek"] .md-body code{
+    background:#f1f5fc;color:#334155;border-radius:6px;
+  }
+  html[data-style="deepseek"] .md-body pre{
+    background:#f7f9fd;border:1px solid #e4eaf4;border-radius:14px;padding:14px 16px;
+  }
+  html[data-style="deepseek"] .md-body pre code{background:none;color:#1f2937}
+  html[data-style="deepseek"] .md-body blockquote{border-left:3px solid #c7d5ff;color:#4b5563}
+  html[data-style="deepseek"] .md-body hr{border-top:1px solid #e5ebf5}
+  html[data-style="deepseek"] .md-body th,
+  html[data-style="deepseek"] .md-body td{border-color:#e1e8f4}
+  html[data-style="deepseek"] .md-body th{background:#f5f7fb}
+  html[data-style="deepseek"] .md-body img{border:1px solid #e1e8f4;background:#f5f7fb}
+  html[data-style="deepseek"] .md-body .math-fallback{background:#f1f5fc;color:#334155}
+
+  html[data-style="deepseek"] .hljs-keyword,
+  html[data-style="deepseek"] .hljs-built_in,
+  html[data-style="deepseek"] .hljs-selector-tag,
+  html[data-style="deepseek"] .hljs-name,
+  html[data-style="deepseek"] .hljs-tag{color:#3f5cf0;font-weight:700}
+  html[data-style="deepseek"] .hljs-string,
+  html[data-style="deepseek"] .hljs-title,
+  html[data-style="deepseek"] .hljs-section,
+  html[data-style="deepseek"] .hljs-attribute,
+  html[data-style="deepseek"] .hljs-literal,
+  html[data-style="deepseek"] .hljs-template-tag,
+  html[data-style="deepseek"] .hljs-template-variable,
+  html[data-style="deepseek"] .hljs-type,
+  html[data-style="deepseek"] .hljs-addition{color:#0f8a6b;font-style:normal;opacity:1}
+  html[data-style="deepseek"] .hljs-comment,
+  html[data-style="deepseek"] .hljs-quote{color:#94a3b8;font-style:italic;opacity:1}
+  html[data-style="deepseek"] .hljs-number,
+  html[data-style="deepseek"] .hljs-symbol,
+  html[data-style="deepseek"] .hljs-bullet,
+  html[data-style="deepseek"] .hljs-variable,
+  html[data-style="deepseek"] .hljs-regexp,
+  html[data-style="deepseek"] .hljs-link{color:#c2410c;text-decoration:none;opacity:1}
+  html[data-style="deepseek"] .hljs-meta,
+  html[data-style="deepseek"] .hljs-selector-id,
+  html[data-style="deepseek"] .hljs-selector-class{color:#7c3aed;opacity:1}
+
+  /* ===== Модалки и настройки ===== */
+  html[data-style="deepseek"] .modal{
+    background:rgba(15,23,42,.32);
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  }
+  html[data-style="deepseek"] .modal-card{
+    background:#ffffff;border:1px solid #e5eaf3;border-radius:20px;
+    box-shadow:0 24px 60px -28px rgba(15,23,42,.28);
+  }
+  html[data-style="deepseek"] .modal-head{
+    border-bottom:1px solid #edf1f7;color:#111827;font-size:17px;font-weight:700;
+  }
+  html[data-style="deepseek"] .modal-body{gap:13px}
+  html[data-style="deepseek"] .settings-row > label{color:#4b5563}
+  html[data-style="deepseek"] .settings-row > label.settings-label{color:#1f2329}
+  html[data-style="deepseek"] .settings-section{
+    background:#f5f8ff;border:1px solid #e1e9f6;border-radius:16px;padding:14px;
+  }
+  html[data-style="deepseek"] .settings-section-title{color:#5b6b85}
+  html[data-style="deepseek"] .settings-label-main{color:#111827}
+  html[data-style="deepseek"] .settings-hint{color:#7c879b}
+  html[data-style="deepseek"] .exp-badge{
+    border:1px solid #c7d5ff;color:#3152e8;background:#e8f0ff;
+  }
+  html[data-style="deepseek"] .switch-track{background:#e6ebf4;border-color:#d8e0ec}
+  html[data-style="deepseek"] .switch-track::after{
+    background:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.25);
+  }
+  html[data-style="deepseek"] .switch input:checked + .switch-track{
+    background:#4d6bfe;border-color:#4d6bfe;
+  }
+  html[data-style="deepseek"] .switch input:checked + .switch-track::after{background:#ffffff}
+  html[data-style="deepseek"] .switch input:focus-visible + .switch-track{
+    outline:2px solid #4d6bfe;outline-offset:2px;
+  }
+
+  html[data-style="deepseek"] select,
+  html[data-style="deepseek"] textarea,
+  html[data-style="deepseek"] input[type="email"],
+  html[data-style="deepseek"] input[type="password"]{
+    background-color:#f7f9fc;border:1.5px solid #dfe6f2;color:#1f2329;
+  }
+  html[data-style="deepseek"] select:focus,
+  html[data-style="deepseek"] textarea:focus,
+  html[data-style="deepseek"] input[type="email"]:focus,
+  html[data-style="deepseek"] input[type="password"]:focus{border-color:#8fa6ff}
+  html[data-style="deepseek"] .field label{color:#6b7280}
+  html[data-style="deepseek"] .status-text{color:#6b7280}
+  html[data-style="deepseek"] #authError{color:#dc2626}
+
+  html[data-style="deepseek"] .btn-mini{
+    background:#ffffff;border:1px solid #dfe6f2;border-radius:9px;
+    padding:8px 12px;color:#2b3345;font-size:12.5px;box-shadow:none;
+  }
+  html[data-style="deepseek"] .btn-mini:hover{
+    background:#f4f7ff;border-color:#c5d3ff;color:#3152e8;
+  }
+  html[data-style="deepseek"] .btn-mini.danger{border-color:#f0c9c9;color:#c0392b}
+  html[data-style="deepseek"] .btn-mini.danger:hover{
+    background:#fdeeee;border-color:#f0b4b4;color:#a5281b;
+  }
+  html[data-style="deepseek"] .auth-tabs .btn-mini.active{
+    background:#4d6bfe;border-color:#4d6bfe;color:#ffffff;
+  }
+  html[data-style="deepseek"] .sql-details{color:#6b7280}
+  html[data-style="deepseek"] .sql-details pre{
+    background:#f6f8fc;border:1px solid #e5eaf3;border-radius:10px;color:#334155;
+  }
+  html[data-style="deepseek"] .sidebar-foot .btn-mini{
+    display:flex;align-items:center;gap:7px;width:100%;text-align:left;
+    background:transparent;border:1px solid transparent;border-radius:10px;
+    padding:10px 10px;color:#4b5563;font-size:13.5px;font-weight:500;
+  }
+  html[data-style="deepseek"] .sidebar-foot .btn-mini:hover{
+    background:#eef3ff;border-color:transparent;color:#1f2329;
+  }
+
+  /* ===== Карточка ввода ===== */
+  html[data-style="deepseek"] .composer{
+    background:#ffffff;border-top:none;
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+    padding:0 max(16px, calc((100% - 840px)/2)) calc(18px + env(safe-area-inset-bottom));
+  }
+  html[data-style="deepseek"] .composer-row{
+    display:grid;
+    grid-template-columns:auto auto auto minmax(0,1fr) auto auto auto;
+    align-items:center;gap:6px;
+    background:#ffffff;border:1px solid #e3e8f0;border-radius:24px;
+    padding:14px 14px 10px;
+    box-shadow:0 8px 28px -20px rgba(15,23,42,.22), 0 1px 2px rgba(15,23,42,.04);
+    transition:border-color .16s, box-shadow .16s;
+  }
+  html[data-style="deepseek"] .composer-row:focus-within{
+    border-color:#b9c8ff;
+    box-shadow:0 8px 28px -20px rgba(15,23,42,.22), 0 1px 2px rgba(15,23,42,.04);
+  }
+  html[data-style="deepseek"] #input{
+    grid-column:1/-1;grid-row:1;
+    min-height:64px;padding:4px 6px 6px;
+    background:transparent;border:none;border-radius:0;
+    color:#1f2329;font-size:17px;line-height:1.5;
+  }
+  html[data-style="deepseek"] #input:focus{border:none}
+  html[data-style="deepseek"] .composer .icon-btn{
+    width:34px;height:34px;border:1px solid transparent;border-radius:50%;
+    background:transparent;color:#4b5563;font-size:16px;margin:0;
+  }
+  html[data-style="deepseek"] .composer .icon-btn:hover{background:#f2f5fb;color:#1f2329}
+  /* Раскладка нижнего ряда: переключатели слева, вложения и отправка справа */
+  html[data-style="deepseek"] .composer-row > .web-btn{grid-column:1;grid-row:2;justify-self:start}
+  html[data-style="deepseek"] .composer-row > .call-btn{grid-column:2;grid-row:2;justify-self:start}
+  html[data-style="deepseek"] .composer-row > #voiceBtn{grid-column:3;grid-row:2;justify-self:start}
+  html[data-style="deepseek"] .composer-row > button:nth-of-type(1){grid-column:5;grid-row:2;justify-self:end}
+  html[data-style="deepseek"] .composer-row > button:nth-of-type(2){grid-column:6;grid-row:2;justify-self:end}
+  html[data-style="deepseek"] .composer-row > #sendBtn{grid-column:7;grid-row:2;justify-self:end}
+  /* Пилюли-переключатели «Поиск» и «Звонок» */
+  html[data-style="deepseek"] .composer .composer-row > .web-btn,
+  html[data-style="deepseek"] .composer .composer-row > .call-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    width:auto;height:34px;padding:0 13px;border-radius:999px;
+    background:#f1f6ff;border:1px solid #cfdcff;color:#3f5cf0;
+    font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;
+  }
+  html[data-style="deepseek"] .composer .composer-row > .web-btn::after{content:"Поиск"}
+  html[data-style="deepseek"] .composer .composer-row > .call-btn::after{content:"Звонок"}
+  html[data-style="deepseek"] .composer .composer-row > .web-btn:hover,
+  html[data-style="deepseek"] .composer .composer-row > .call-btn:hover{
+    background:#e5eeff;border-color:#b3c4ff;color:#2f4ee8;
+  }
+  html[data-style="deepseek"] .composer .composer-row > .web-btn.active,
+  html[data-style="deepseek"] .composer .composer-row > .call-btn.recording{
+    background:#dce7ff;border-color:#9db4ff;color:#2447e0;
+  }
+  html[data-style="deepseek"] .composer .composer-row > #voiceBtn.recording{
+    background:#dce7ff;border-color:#9db4ff;color:#2447e0;
+  }
+  html[data-style="deepseek"] .composer .send-btn{
+    width:36px;height:36px;border-radius:50%;border:none;margin:0;
+    background:#4d6bfe;color:#ffffff;font-size:15px;box-shadow:none;
+    transition:background .16s;
+  }
+  html[data-style="deepseek"] .composer .send-btn:hover{background:#3f5cf0;opacity:1;transform:none}
+  /* Пустое поле — бледная кнопка отправки, как в DeepSeek */
+  html[data-style="deepseek"] .composer .composer-row:has(#input:placeholder-shown) .send-btn:not(.stop){
+    background:#b9c7ff;
+  }
+  html[data-style="deepseek"] .composer .composer-row:has(#input:placeholder-shown) .send-btn:not(.stop):hover{
+    background:#a9b9ff;
+  }
+  html[data-style="deepseek"] .composer .send-btn:disabled{background:#b9c7ff;color:#ffffff;opacity:1}
+  html[data-style="deepseek"] .composer .send-btn.stop{
+    background:#eef1f6;color:#3a4558;border:none;box-shadow:none;
+  }
+  html[data-style="deepseek"] .hint{display:none}
+  html[data-style="deepseek"] .attach-preview{
+    border:1px solid #e2e8f2;border-radius:14px;box-shadow:none;
+  }
+  html[data-style="deepseek"] .doc-preview{
+    background:#f5f7fb;border:1px solid #e2e8f2;border-radius:12px;color:#2b3345;
+  }
+  html[data-style="deepseek"] .doc-rm{color:#7b8798}
+  html[data-style="deepseek"] .doc-rm:hover{color:#1f2329}
+
+  /* ===== Тост, гейт, скроллбар ===== */
+  html[data-style="deepseek"] .toast{
+    background:#1f2430;color:#ffffff;border:1px solid transparent;border-radius:12px;
+    box-shadow:0 14px 34px -16px rgba(15,23,42,.45);
+  }
+  html[data-style="deepseek"] .gate{
+    background:radial-gradient(720px 440px at 50% 0%, #eef3ff 0%, #ffffff 62%);
+  }
+  html[data-style="deepseek"] .gate-card{
+    background:#ffffff;border:1px solid #e5eaf3;border-radius:24px;
+    box-shadow:0 24px 60px -30px rgba(15,23,42,.25);
+  }
+  html[data-style="deepseek"] .gate-logo{background:#4d6bfe;border:none;box-shadow:none}
+  html[data-style="deepseek"] .gate-title{color:#111827}
+  html[data-style="deepseek"] .gate-sub{color:#5b667a}
+  html[data-style="deepseek"] .gate-btn{
+    background:#4d6bfe;border:1px solid #4d6bfe;color:#ffffff;border-radius:999px;
+    box-shadow:none;
+  }
+  html[data-style="deepseek"] .gate-btn:hover:not(:disabled){background:#3f5cf0;opacity:1;transform:none}
+  html[data-style="deepseek"] .gate-skip{color:#6b7280;text-decoration-color:#c3d0ff}
+  html[data-style="deepseek"] .gate-skip:hover{color:#3152e8}
+  html[data-style="deepseek"] .gate-note{color:#8b95a7}
+  html[data-style="deepseek"] .gate-note.warn{color:#b45309}
+  html[data-style="deepseek"] ::-webkit-scrollbar-thumb{background-color:#d3dbe8}
+
+  /* ===== Десктоп: стартовый экран с приветствием и полем ввода по центру ===== */
+  @media (min-width:900px){
+    html[data-style="deepseek"] .app:has(.messages > .welcome) .messages{
+      flex:0 1 auto;min-height:0;margin-top:auto;
+      padding-top:16px;padding-bottom:0;
+    }
+    html[data-style="deepseek"] .app:has(.messages > .welcome) .welcome{
+      margin:0 auto;padding:8px 8px 20px;
+    }
+    html[data-style="deepseek"] .app:has(.messages > .welcome) .composer{
+      flex:0 0 auto;margin-bottom:auto;
+      padding-top:0;padding-bottom:24px;
+    }
+  }
+
+  /* ===== Телефоны ===== */
+  @media (max-width:600px){
+    html[data-style="deepseek"] .app > header{--hpad:14px}
+    html[data-style="deepseek"] .messages{padding:16px 14px 12px;gap:22px}
+    html[data-style="deepseek"] .msg{gap:10px}
+    html[data-style="deepseek"] .avatar.ai{width:26px;height:26px}
+    html[data-style="deepseek"] .bubble{font-size:15px}
+    html[data-style="deepseek"] .msg.user .bubble{max-width:88%;padding:9px 14px}
+    html[data-style="deepseek"] .welcome{padding:8px 4px 18px}
+    html[data-style="deepseek"] .welcome-logo{width:26px;height:26px;border-radius:8px;margin-right:6px}
+    html[data-style="deepseek"] .welcome h2{font-size:21px}
+    html[data-style="deepseek"] .composer{padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+    html[data-style="deepseek"] .composer-row{padding:10px 10px 8px;gap:4px;border-radius:22px}
+    html[data-style="deepseek"] #input{min-height:52px;padding:2px 4px 4px;font-size:16px}
+    html[data-style="deepseek"] .composer .icon-btn{width:34px;height:34px;font-size:15px}
+    /* На узких экранах переключатели становятся круглыми иконками без подписей */
+    html[data-style="deepseek"] .composer .composer-row > .web-btn,
+    html[data-style="deepseek"] .composer .composer-row > .call-btn{width:34px;padding:0;border-radius:50%}
+    html[data-style="deepseek"] .composer .composer-row > .web-btn::after,
+    html[data-style="deepseek"] .composer .composer-row > .call-btn::after{content:none}
+    html[data-style="deepseek"] .composer .send-btn{width:36px;height:36px}
+    html[data-style="deepseek"] .modal-card{border-radius:18px}
+  }
